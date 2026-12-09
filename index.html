@@ -1471,16 +1471,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     }
   }
   function demoUhr() { return LS.get('jause.demo.uhr', '') || ''; }
-  function demoJetzt() { var c = wienJetzt(), u = demoUhr(); if (u) { c.hhmm = u; c.ss = 0; } return c; }
+  function demoJetzt() { return wienJetzt(); }
   function demoDaten() {
     var s = C.defaults();
-    s.adminPasswort = 'demo';
+    s.adminPasswort = '9470';
     return { v: 4, props: {}, settings: s, orders: [], ledger: C.startBuchungen(wienJetzt()), settlements: [] };
   }
   function DemoBackend() {
     var KEY = 'jause.demo.v4', db = LS.get(KEY, null);
     function save() { LS.set(KEY, db); }
     if (!db || db.v !== 4) { db = demoDaten(); save(); }
+    if (db.settings.adminPasswort === 'demo') { db.settings.adminPasswort = '9470'; save(); }
+    LS.set('jause.demo.uhr', '');
     function pos(dt, p) { for (var i = 0; i < db.orders.length; i++) if (db.orders[i].date === dt && db.orders[i].person === p) return i; return -1; }
     var store = {
       settings: function () { return clone(db.settings); },
@@ -1629,7 +1631,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     else if (A.needCode) h = vCode();
     else if (!A.st) h = A.offline ? vOffline() : vLaden();
     else h = ({ bestellen: vBestellen, heute: vHeute, schulden: vSchulden, admin: vAdmin }[A.tab] || vBestellen)();
-    if (MODE === 'demo' && A.st) h = '<p class="demo">' + ic('info') + '<span>Vorschau zum Ausprobieren – was du hier einträgst, bleibt nur auf diesem Gerät. Admin-Passwort: <b>demo</b></span></p>' + h;
     $('#main').innerHTML = h;
     renderBar();
     if (SH) drawSheet();
@@ -1866,7 +1867,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     return '<section class="hello"><div class="grow"><h1>Admin</h1><p>Mail an ' + esc(S().lieferant) + ', Abrechnung und Kassa.</p></div></section>' +
       '<form class="card ad" data-f="login"><label class="f">Admin-Passwort<input id="pw" type="password" autocomplete="current-password" required></label>' +
       '<button class="btn ks wide">' + ic('lock') + 'Anmelden</button>' +
-      '<p class="hint">' + (MODE === 'demo' ? 'In der Vorschau lautet das Passwort <b>demo</b>.' : 'Das Passwort steht in deiner Google-Tabelle im Blatt „Einstellungen“.') + '</p></form>' +
+      (MODE === 'demo' ? '' : '<p class="hint">Das Passwort steht in deiner Google-Tabelle im Blatt „Einstellungen“.</p>') + '</form>' +
       '<p class="hint" style="display:flex;gap:8px">' + ic('info') + '<span>Alle anderen brauchen kein Passwort: Bestellen, Übersicht und Schuldenliste gehen ohne.</span></p>';
   }
   function vAdmin() {
@@ -1877,7 +1878,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     h += '<section class="hello"><div class="grow"><h1>Admin</h1><p>Mail, Abrechnung und Kassa.</p></div><button class="link" data-a="logout">Abmelden</button></section>';
     var e = ad.entwuerfe[mt], stat;
     if (st.google) stat = e && e !== 'keine' ? '<span class="status ok">' + ic('check') + 'Gmail-Entwurf ist erstellt</span>' : '<span class="status">' + ic('clock') + 'Gmail-Entwurf kommt automatisch um ' + C.uhr(s.mailZeit) + ' Uhr</span>';
-    else stat = '<span class="status">' + ic('info') + 'Vorschau: Text kopieren oder in der Mail-App öffnen</span>';
+    else stat = '<span class="status">' + ic('info') + 'Text kopieren oder in der Mail-App öffnen</span>';
     h += '<article class="card ad"><h2>' + ic('mail') + 'Bestellung ' + (mt === st.heute ? 'heute' : esc(C.datumKurz(mt))) + '</h2>' +
       '<p class="sub" style="margin:0">' + m.stueck + (m.stueck === 1 ? ' Jause' : ' Jausen') + ' für ' + esc(s.lieferant) + ' · ' + ex + ' Extras · ' + os.length + ' Personen</p>' + stat +
       (ad.empfaenger ? '' : '<div class="band warn">' + ic('alert') + '<div>Die Mail-Adresse von ' + esc(s.lieferant) + ' fehlt noch. <button data-a="set" data-s="mail">Jetzt eintragen</button></div></div>') +
@@ -1910,7 +1911,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
       ['code', 'Gruppen-Code', ad.zugangscode ? 'Code: ' + ad.zugangscode : 'aus – jeder mit Link kommt rein'],
       ['pass', 'Admin-Passwort', 'ändern']
     ];
-    if (MODE === 'demo') menu.push(['demo', 'Vorschau: Uhr & Zurücksetzen', DEMO.getUhr() ? 'Uhr steht auf ' + DEMO.getUhr() : 'echte Uhrzeit']);
     h += '<article class="card ad"><h2>' + ic('gear') + 'Einstellungen</h2><div class="menu">' + menu.map(function (x) {
       return '<button data-a="set" data-s="' + x[0] + '"><span class="grow">' + esc(x[1]) + '<small>' + esc(x[2]) + '</small></span><svg class="ic chev" aria-hidden="true"><use href="#i-right"/></svg></button>';
     }).join('') + '</div></article>';
@@ -1989,7 +1989,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
       h += '<p class="hint">' + (e && e !== 'keine' ? 'Der Entwurf liegt schon in Gmail. „Gmail-Entwurf erstellen“ ersetzt ihn durch den aktuellen Stand. ' : '') +
         'Automatisch: an Bestelltagen um ' + C.uhr(s.mailZeit) + ' Uhr liegt dieser Text als Entwurf in Gmail' + (s.erinnerung && st.admin.meineMail ? ', dazu eine Erinnerung mit Abhol-Liste an ' + esc(st.admin.meineMail) : '') + '.</p>';
     } else {
-      h += '<p class="hint">In der Vorschau gibt es keinen Gmail-Entwurf. In der Google-Version liegt er an Bestelltagen um ' + C.uhr(s.mailZeit) + ' Uhr automatisch in Gmail.</p>';
     }
     return h;
   }
