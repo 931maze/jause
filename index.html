@@ -653,6 +653,31 @@ var JauseCore = (function () {
 
   function it(id, name, icon) { return { id: id, name: name, icon: icon || id, preis: null }; }
 
+  var START_SCHULDEN = [
+    ['p_paul', 22.4],
+    ['p_hammerl', 4.8],
+    ['p_manu', 23.8],
+    ['p_milan', 16.5],
+    ['p_fuerpass', 6.45],
+    ['p_uros', 9.5],
+    ['p_godschi', 32.7],
+    ['p_david_lehrling', 4.6],
+    ['p_david', 17.1],
+    ['p_kopfi', 2.8],
+    ['p_celine', 15],
+    ['p_michi_lehr_gross', 11.4],
+    ['p_matthias', 20.6],
+    ['p_partik', 5.7],
+    ['p_jushua', 15],
+    ['p_markus_w', 30],
+    ['p_mark', 11.2]
+  ];
+  /* Schulden aus der alten Liste, einmalig als Startstand eingebucht */
+  function startBuchungen(c) {
+    return START_SCHULDEN.map(function (x, i) {
+      return { id: 'BSTART' + (i + 1), date: c.date, ts: c.date + ' ' + c.hhmm, person: x[0], betrag: -x[1], art: 'schuld', text: 'Übertrag alte Liste', ref: '' };
+    });
+  }
   function defaults() {
     return {
       appTitel: 'Jause-O-Mat',
@@ -678,10 +703,25 @@ var JauseCore = (function () {
       zugangscode: '',
       adminPasswort: '',
       namen: [
-        { id: 'p_anna', name: 'Anna Beispiel' },
-        { id: 'p_max', name: 'Max Muster' },
-        { id: 'p_lisa', name: 'Lisa Probe' },
-        { id: 'p_tom', name: 'Tom Test' }
+        { id: 'p_paul', name: 'Paul' },
+        { id: 'p_hammerl', name: 'Hammerl' },
+        { id: 'p_manu', name: 'Manu' },
+        { id: 'p_milan', name: 'Milan' },
+        { id: 'p_martin', name: 'Martin' },
+        { id: 'p_fuerpass', name: 'Fürpass' },
+        { id: 'p_uros', name: 'Uros' },
+        { id: 'p_godschi', name: 'Godschi' },
+        { id: 'p_david_lehrling', name: 'David Lehrling' },
+        { id: 'p_david', name: 'David' },
+        { id: 'p_kopfi', name: 'Kopfi' },
+        { id: 'p_celine', name: 'Celine' },
+        { id: 'p_michi_lehr_gross', name: 'Michi lehr groß' },
+        { id: 'p_michi_lehr_klein', name: 'Michi lehr klein' },
+        { id: 'p_matthias', name: 'Matthias' },
+        { id: 'p_partik', name: 'Partik' },
+        { id: 'p_jushua', name: 'Jushua' },
+        { id: 'p_markus_w', name: 'Markus W.' },
+        { id: 'p_mark', name: 'Mark' }
       ],
       brot: [it('semmel', 'Semmel'), it('kornspitz', 'Kornspitz')],
       belag: [it('extrawurst', 'Extrawurst'), it('extrapikant', 'Extra pikant', 'pikant'), it('leberkaese', 'Leberkäse'),
@@ -1348,7 +1388,7 @@ var JauseCore = (function () {
 
   return {
     VERSION: VERSION, ICONS: ICONS, LISTEN: LISTEN, FUER_ALLE: FUER_ALLE, FELDER: FELDER, WK: WK, WT: WT,
-    defaults: defaults, mitStandard: mitStandard, oeffentlich: oeffentlich, clone: clone, arr: arr,
+    defaults: defaults, startBuchungen: startBuchungen, mitStandard: mitStandard, oeffentlich: oeffentlich, clone: clone, arr: arr,
     zahl: zahl, round2: round2, euro: euro, pad: pad,
     istDatum: istDatum, istZeit: istZeit, plusTage: plusTage, wochentag: wochentag,
     datumKurz: datumKurz, datumMittel: datumMittel, datumLang: datumLang, tageText: tageText, uhr: uhr, minuten: minuten,
@@ -1435,12 +1475,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
   function demoDaten() {
     var s = C.defaults();
     s.adminPasswort = 'demo';
-    return { v: 3, props: {}, settings: s, orders: [], ledger: [], settlements: [] };
+    return { v: 4, props: {}, settings: s, orders: [], ledger: C.startBuchungen(wienJetzt()), settlements: [] };
   }
   function DemoBackend() {
-    var KEY = 'jause.demo.v3', db = LS.get(KEY, null);
+    var KEY = 'jause.demo.v4', db = LS.get(KEY, null);
     function save() { LS.set(KEY, db); }
-    if (!db || db.v !== 3) { db = demoDaten(); save(); }
+    if (!db || db.v !== 4) { db = demoDaten(); save(); }
     function pos(dt, p) { for (var i = 0; i < db.orders.length; i++) if (db.orders[i].date === dt && db.orders[i].person === p) return i; return -1; }
     var store = {
       settings: function () { return clone(db.settings); },
