@@ -1399,7 +1399,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
   var URLCODE = (typeof window.JAUSE_URLCODE === 'string' && window.JAUSE_URLCODE.indexOf('__') !== 0) ? window.JAUSE_URLCODE : '';
   var CFG = typeof window.JAUSE_API === 'string' ? window.JAUSE_API.trim() : null;
   var API_URL = CFG && /^https:\/\/script\.google\.com\/\S+\/exec$/.test(CFG) ? CFG : '';
-  var MODE = (window.google && google.script && google.script.run) ? 'gas' : (API_URL ? 'web' : (CFG !== null ? 'setup' : 'demo'));
+  // Solange in config.js noch der Platzhalter steht, läuft die Vorschau (Daten nur auf diesem Gerät).
+  var CFG_LEER = CFG === null || CFG === '' || CFG.indexOf('HIER_') === 0;
+  var MODE = (window.google && google.script && google.script.run) ? 'gas' : (API_URL ? 'web' : (CFG_LEER ? 'demo' : 'setup'));
 
   function codeAusUrl() {
     try {
