@@ -680,6 +680,28 @@ var JauseCore = (function () {
       return { id: 'BSTART' + (i + 1), date: c.date, ts: c.date + ' ' + c.hhmm, person: x[0], betrag: -x[1], art: 'schuld', text: 'Übertrag alte Liste', ref: '' };
     });
   }
+  /* Nachträge: Jausen, die von Hand abgerechnet wurden (Kassabon), solange die Bestellungen noch nicht
+     zentral ankamen. Feste IDs: jede Buchung kommt genau einmal dazu – am Handy und in der Google-Tabelle. */
+  var NACHTRAEGE = [
+    // 14.12.2026, BILLA-Bon 08:35 (21,56 €). Der Rest (Semmel Eiaufstrich, 2× Kornspitz Extra, Wasser) zahlt der Admin selbst.
+    ['BN261214A', '2026-12-14', 'p_paul', 4.28, 'Jause 14.12.: 2× Semmel Eiaufstrich + Putenschinken'],
+    ['BN261214B', '2026-12-14', 'p_paul', 0.74, 'Jause 14.12.: Energy Drink (0,49 € + 0,25 € Pfand)'],
+    ['BN261214C', '2026-12-14', 'p_manu', 3.67, 'Jause 14.12.: Semmel Käseleberkäse, Senf, Mayo'],
+    ['BN261214D', '2026-12-14', 'p_matthias', 3.47, 'Jause 14.12.: Käseleberkäse, Ketchup, Mayo (Semmel nicht verrechnet)'],
+    ['BN261214E', '2026-12-14', 'p_partik', 3.35, 'Jause 14.12.: Semmel Käseleberkäse']
+  ];
+  function nachtraege() {
+    return NACHTRAEGE.map(function (x) {
+      return { id: x[0], date: x[1], ts: x[1] + ' 08:35', person: x[2], betrag: -x[3], art: 'rechnung', text: x[4], ref: '' };
+    });
+  }
+  /* Bucht fehlende Nachträge ein. fertig = IDs, die schon einmal eingebucht wurden (auch wenn später gelöscht). */
+  function neueNachtraege(ledger, fertig) {
+    var da = {};
+    arr(ledger).forEach(function (e) { da[e.id] = 1; });
+    fertig = arr(fertig);
+    return nachtraege().filter(function (e) { return !da[e.id] && fertig.indexOf(e.id) < 0; });
+  }
   function defaults() {
     return {
       appTitel: 'Jause-O-Mat',
@@ -1408,7 +1430,7 @@ var JauseCore = (function () {
 
   return {
     VERSION: VERSION, ICONS: ICONS, LISTEN: LISTEN, FUER_ALLE: FUER_ALLE, FELDER: FELDER, WK: WK, WT: WT,
-    defaults: defaults, startBuchungen: startBuchungen, mitStandard: mitStandard, oeffentlich: oeffentlich, clone: clone, arr: arr,
+    defaults: defaults, startBuchungen: startBuchungen, nachtraege: nachtraege, neueNachtraege: neueNachtraege, mitStandard: mitStandard, oeffentlich: oeffentlich, clone: clone, arr: arr,
     zahl: zahl, round2: round2, euro: euro, pad: pad,
     istDatum: istDatum, istZeit: istZeit, plusTage: plusTage, wochentag: wochentag,
     datumKurz: datumKurz, datumMittel: datumMittel, datumLang: datumLang, tageText: tageText, uhr: uhr, minuten: minuten,
@@ -1502,6 +1524,17 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     function save() { LS.set(KEY, db); }
     if (!db || db.v !== 4) { db = demoDaten(); save(); }
     if (db.settings.adminPasswort === 'demo') { db.settings.adminPasswort = '9470'; save(); }
+    // Nachträge (z. B. Jause vom 14.12.) genau einmal dazubuchen
+    function nachtragen() {
+      var neu = C.neueNachtraege(db.ledger, db.nachtraege), alt = C.arr(db.nachtraege);
+      var fertig = alt.concat(C.nachtraege().map(function (e) { return e.id; }))
+        .filter(function (id, i, a) { return a.indexOf(id) === i; });
+      if (!neu.length && fertig.length === alt.length) return;
+      db.ledger = db.ledger.concat(neu);
+      db.nachtraege = fertig;
+      save();
+    }
+    nachtragen();
     LS.set('jause.demo.uhr', '');
     function pos(dt, p) { for (var i = 0; i < db.orders.length; i++) if (db.orders[i].date === dt && db.orders[i].person === p) return i; return -1; }
     var store = {
@@ -1534,7 +1567,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
       call: function (m, a) { return new Promise(function (res) { setTimeout(function () { res(api.handle(m, clone(a))); }, 140); }); },
       uhr: function (t) { LS.set('jause.demo.uhr', t || ''); },
       getUhr: demoUhr,
-      reset: function () { db = demoDaten(); save(); }
+      reset: function () { db = demoDaten(); save(); nachtragen(); }
     };
   }
   var DEMO = MODE === 'demo' ? DemoBackend() : null;
