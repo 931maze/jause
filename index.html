@@ -100,6 +100,8 @@ main{max-width:640px;margin:0 auto;padding:16px 14px 8px;display:flex;flex-direc
 .band.ok b{color:var(--ink)}
 .band.info{background:var(--soft);color:var(--ink2)}
 .band.warn{background:var(--red-bg);color:var(--red)}
+.band.warn b{color:inherit}
+.band.warn{background:var(--red-bg);color:var(--red)}
 .band button{color:inherit;font-weight:800;text-decoration:underline;text-underline-offset:3px}
 .again{display:flex;align-items:center;gap:12px;text-align:left;background:var(--card);border:2px solid var(--ink);border-radius:18px;padding:12px 14px;box-shadow:0 3px 0 var(--ink)}
 .again .ic{width:26px;height:26px}
@@ -774,7 +776,8 @@ var JauseCore = (function () {
   function uhr(t) { return String(t || '').replace(/^0/, ''); }                            // 07:45 -> 7:45
 
   function istBestelltag(s, d) { return arr(s.bestelltage).indexOf(wochentag(d)) >= 0; }
-  function heuteOffen(s, c) { return istBestelltag(s, c.date) && c.hhmm < s.bestellschluss; }
+  // Kein Bestellschluss: an Bestelltagen kann man den ganzen Tag für heute bestellen.
+  function heuteOffen(s, c) { return istBestelltag(s, c.date); }
   function bestellTag(s, c) {
     if (heuteOffen(s, c)) return c.date;
     var d = c.date;
@@ -1039,7 +1042,7 @@ var JauseCore = (function () {
       var st = {
         ok: true, v: VERSION, google: !!env.google, demo: !!env.demo,
         clock: c, heute: c.date, tag: tag, heuteOffen: offen,
-        msBisSchluss: offen ? (minuten(s.bestellschluss) - minuten(c.hhmm)) * 60000 - (c.ss || 0) * 1000 : null,
+        msBisSchluss: null,
         settings: oeffentlich(s), orders: orders, letzte: letzte,
         salden: salden(buch), buchungen: buch.slice(-600)
       };
@@ -1072,11 +1075,7 @@ var JauseCore = (function () {
         var c = env.clock(), tag = bestellTag(s, c);
         var p = finde(s, 'namen', a.person);
         if (!p || p.aus) throw fehler('Diesen Namen gibt es nicht mehr. Bitte neu wählen.', 'name');
-        if (a.date !== tag) {
-          throw fehler(a.date < tag
-            ? 'Zu spät – Bestellschluss für ' + datumKurz(a.date) + ' war um ' + uhr(s.bestellschluss) + ' Uhr. Der Admin kann noch nachtragen.'
-            : 'Die App war nicht aktuell. Bitte nochmal versuchen.', 'zuspaet');
-        }
+        if (a.date !== tag) throw fehler('Die App war nicht mehr aktuell. Bitte nochmal versuchen.', 'zuspaet');
         var o = normBestellung(s, a.order, true), f = pruefBestellung(o);
         if (f) throw fehler(f);
         var alt = bestellungVon(store.orders(), a.date, a.person);
@@ -1090,7 +1089,7 @@ var JauseCore = (function () {
       return env.lock(function () {
         var s = S(); pruefCode(s, a);
         var c = env.clock(), tag = bestellTag(s, c);
-        if (a.date !== tag) throw fehler('Zu spät – Bestellschluss war um ' + uhr(s.bestellschluss) + ' Uhr.', 'zuspaet');
+        if (a.date !== tag) throw fehler('Die App war nicht mehr aktuell. Bitte nochmal versuchen.', 'zuspaet');
         var alt = bestellungVon(store.orders(), a.date, a.person);
         if (alt && alt.settled) throw fehler('Diese Bestellung ist schon abgerechnet.');
         store.delOrder(a.date, a.person);
@@ -1199,7 +1198,6 @@ var JauseCore = (function () {
           if (p.abholung !== '' && !istZeit(p.abholung)) throw fehler('Abholzeit im Format 08:30 eingeben (oder leer lassen).');
           s.abholung = p.abholung;
         }
-        if (s.mailZeit < s.bestellschluss) throw fehler('Die Mail-Zeit muss nach dem Bestellschluss liegen.');
         if (p.bestelltage !== undefined) {
           s.bestelltage = uniq(p.bestelltage).map(Number).filter(function (x) { return x >= 1 && x <= 7; }).sort();
           if (!s.bestelltage.length) throw fehler('Mindestens einen Bestelltag wählen.');
@@ -1323,13 +1321,20 @@ var JauseCore = (function () {
       });
     };
 
+    // Kurzer Fingerabdruck der Bestellungen eines Tages: ändert sich, sobald jemand bestellt, ändert oder zurückzieht.
+    function standVon(orders) {
+      var t = orders.map(function (o) { return o.person + ':' + JSON.stringify([o.items, o.g, o.bb]); }).sort().join('|'), h = 0;
+      for (var i = 0; i < t.length; i++) h = ((h << 5) - h + t.charCodeAt(i)) | 0;
+      return orders.length + '-' + (h >>> 0).toString(36);
+    }
     function entwurfMachen(s, d, orders) {
       var m = mail(s, d, orders);
       if (!m.stueck) return { id: 'keine', mail: m };
       var alt = store.prop('draft_' + d);
-      if (alt && alt !== 'keine' && env.deleteDraft) { try { env.deleteDraft(alt); } catch (e) { /* schon gelöscht */ } }
+      if (alt && alt !== 'keine' && alt !== 'weg' && env.deleteDraft) { try { env.deleteDraft(alt); } catch (e) { /* schon gelöscht */ } }
       var id = env.createDraft(m.to, m.cc, m.subject, m.body);
       store.setProp('draft_' + d, String(id || 'erstellt'));
+      store.setProp('stand_' + d, standVon(orders));
       return { id: id, mail: m };
     }
 
@@ -1356,19 +1361,34 @@ var JauseCore = (function () {
       if (env.appUrl) { var u = env.appUrl(); if (u) L.push('', 'App: ' + u); }
       return L.join('\n');
     }
+    // Ab der Mail-Zeit bis 14 Uhr: Entwurf anlegen und bei neuen Bestellungen aktuell halten.
+    // Ist der Entwurf weg (verschickt oder gelöscht), wird nichts mehr angelegt.
     function auto() {
-      var s = S(), c = env.clock();
-      if (!istBestelltag(s, c.date)) return 'kein Bestelltag';
+      var s = S(), c = env.clock(), d = c.date;
+      if (!istBestelltag(s, d)) return 'kein Bestelltag';
       if (c.hhmm < s.mailZeit || c.hhmm > '14:00') return 'nicht jetzt';
       return env.lock(function () {
-        if (store.prop('draft_' + c.date)) return 'schon erledigt';
-        var orders = store.orders().filter(function (o) { return o.date === c.date; });
-        if (!orders.length) { store.setProp('draft_' + c.date, 'keine'); return 'keine Bestellungen'; }
-        var r = entwurfMachen(s, c.date, orders);
-        if (r.id === 'keine') store.setProp('draft_' + c.date, 'keine');
-        var n = notiz(s, c.date, orders);
-        if (s.erinnerung && env.sendSelf && (r.id !== 'keine' || !n.leer)) {
-          env.sendSelf('Jause ' + datumKurz(c.date) + ': ' + (r.id !== 'keine' ? 'Entwurf an ' + s.lieferant + ' ist bereit' : 'Abhol-Liste'), erinnerungsText(s, c.date, r.mail, n));
+        var orders = store.orders().filter(function (o) { return o.date === d; });
+        var id = store.prop('draft_' + d);
+        if (id === 'weg') return 'Entwurf schon verschickt';
+        if (id && id !== 'keine') {
+          var stand = standVon(orders);
+          if (store.prop('stand_' + d) === stand) return 'aktuell';
+          var m = mail(s, d, orders);
+          if (m.stueck && env.updateDraft && !env.updateDraft(id, m.to, m.cc, m.subject, m.body)) {
+            store.setProp('draft_' + d, 'weg');
+            return 'Entwurf schon verschickt';
+          }
+          store.setProp('stand_' + d, stand);
+          return 'Entwurf aktualisiert';
+        }
+        if (!orders.length) return 'keine Bestellungen';
+        var r = entwurfMachen(s, d, orders);
+        if (r.id === 'keine') store.setProp('draft_' + d, 'keine');
+        var n = notiz(s, d, orders), war = store.prop('erinnert_' + d) || '', jetzt = r.id !== 'keine' ? 'entwurf' : (n.leer ? '' : 'extras');
+        if (jetzt && s.erinnerung && env.sendSelf && (!war || (war === 'extras' && jetzt === 'entwurf'))) {
+          env.sendSelf('Jause ' + datumKurz(d) + ': ' + (r.id !== 'keine' ? 'Entwurf an ' + s.lieferant + ' ist bereit' : 'Abhol-Liste'), erinnerungsText(s, d, r.mail, n));
+          store.setProp('erinnert_' + d, jetzt);
         }
         return r.id !== 'keine' ? 'Entwurf erstellt' : 'nur Extras';
       });
@@ -1608,7 +1628,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     var dirty = isDirty('me');
     if (E.date !== tag) {
       E.date = tag; E.base = base;
-      if (dirty) toast('Bestellschluss vorbei – deine Auswahl gilt jetzt für ' + tagLang(tag) + '.');
+      if (dirty) toast('Neuer Tag – deine Auswahl gilt jetzt für ' + tagLang(tag) + '.');
       else E.d = ausOrder(o);
       return;
     }
@@ -1631,6 +1651,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     else if (A.needCode) h = vCode();
     else if (!A.st) h = A.offline ? vOffline() : vLaden();
     else h = ({ bestellen: vBestellen, heute: vHeute, schulden: vSchulden, admin: vAdmin }[A.tab] || vBestellen)();
+    if (MODE === 'demo' && A.st) h = '<div class="band warn">' + ic('alert') + '<div><b>Noch nicht verbunden:</b> Bestellungen bleiben nur auf diesem Handy und kommen nicht beim Admin an.</div></div>' + h;
     $('#main').innerHTML = h;
     renderBar();
     if (SH) drawSheet();
@@ -1648,8 +1669,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
       el.title = 'Bestellschluss ' + C.uhr(s.bestellschluss) + ' Uhr';
       el.innerHTML = ic('clock') + '<span>noch ' + t + '</span>';
     } else {
-      el.className = 'clock zu'; el.title = 'Nächster Bestelltag';
-      el.innerHTML = ic('clock') + '<span>' + esc(C.datumKurz(A.st.tag)) + '</span>';
+      var heute = A.st.tag === A.st.heute;
+      el.className = 'clock' + (heute ? '' : ' zu'); el.title = heute ? 'Bestellung für heute' : 'Nächster Bestelltag';
+      el.innerHTML = ic('clock') + '<span>' + (heute ? 'heute' : esc(C.datumKurz(A.st.tag))) + '</span>';
     }
   }
   function vLaden() { return '<section class="card center wait">' + fic({ icon: 'semmel' }, true) + '<h2>Jause wird geladen …</h2><p class="hint">Das dauert beim ersten Mal ein paar Sekunden.</p></section>'; }
@@ -1687,7 +1709,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     if (!meOk() || A.pick) return vNamen();
     var st = A.st, s = S(), E = A.ed.me, tag = E.date, saved = orderVon(tag, A.me), h = '';
     var fuer = tag === st.heute ? 'Für heute' : 'Für ' + tagLang(tag);
-    h += '<section class="hello">' + av(A.me) + '<div class="grow"><h1>Servus, ' + esc(C.vorname(s, A.me)) + '!</h1><p>' + fuer + ' · bis <b>' + C.uhr(s.bestellschluss) + ' Uhr</b></p></div><button class="link" data-a="wer">Nicht du?</button></section>';
+    h += '<section class="hello">' + av(A.me) + '<div class="grow"><h1>Servus, ' + esc(C.vorname(s, A.me)) + '!</h1><p>' + fuer + '</p></div><button class="link" data-a="wer">Nicht du?</button></section>';
     if (!st.heuteOffen && C.istBestelltag(s, st.heute) && tag !== st.heute) {
       var hh = orderVon(st.heute, A.me);
       h += '<div class="band info">' + ic('clock') + '<div>Heute war um ' + C.uhr(s.bestellschluss) + ' Bestellschluss' +
@@ -1695,7 +1717,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     }
     if (saved) {
       h += '<div class="band ok">' + ic('check') + '<div><b>Bestellt</b> um ' + esc(String(saved.updated || '').slice(11)) + (saved.by === 'admin' ? ' (vom Admin)' : '') +
-        ' – du kannst bis ' + C.uhr(s.bestellschluss) + ' Uhr noch ändern. <button data-a="zurueck">Zurückziehen</button></div></div>';
+        ' – du kannst sie noch ändern. <button data-a="zurueck">Zurückziehen</button></div></div>';
     }
     var l = st.letzte[A.me];
     if (!saved && l && !isDirty('me')) {
@@ -1790,7 +1812,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     no.bb.concat(no.g).forEach(function (x) { ex += x.n; });
     h += '<div class="stats"><div class="stat"><b>' + n + '</b><span>' + (n === 1 ? 'Jause' : 'Jausen') + '</span></div><div class="stat"><b>' + os.length + '</b><span>Personen</span></div><div class="stat"><b>' + ex + '</b><span>Extras</span></div></div>';
     if (z.length) {
-      h += '<article class="bon"><h2>' + ic('bon') + 'Für ' + esc(s.lieferant) + '</h2><p class="meta">' + esc(C.datumLang(d)) + ' · ' + (offen ? 'Bestellschluss ' + C.uhr(s.bestellschluss) + ' Uhr' : 'Bestellung ist fix') + '</p>' +
+      h += '<article class="bon"><h2>' + ic('bon') + 'Für ' + esc(s.lieferant) + '</h2><p class="meta">' + esc(C.datumLang(d)) + ' · ' + (offen ? 'Bestellungen laufen noch' : 'Bestellung ist fix') + '</p>' +
         z.map(function (x) { return '<div class="bl"><span class="q">' + x.n + '×</span><span class="t">' + esc(x.text) + '</span><span class="w">' + esc(x.wer) + '</span></div>'; }).join('') +
         '<div class="sum"><span>Gesamt</span><span>' + n + ' Stück</span></div></article>';
     }
@@ -1877,7 +1899,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     var ex = 0; no.bb.concat(no.g).forEach(function (x) { ex += x.n; });
     h += '<section class="hello"><div class="grow"><h1>Admin</h1><p>Mail, Abrechnung und Kassa.</p></div><button class="link" data-a="logout">Abmelden</button></section>';
     var e = ad.entwuerfe[mt], stat;
-    if (st.google) stat = e && e !== 'keine' ? '<span class="status ok">' + ic('check') + 'Gmail-Entwurf ist erstellt</span>' : '<span class="status">' + ic('clock') + 'Gmail-Entwurf kommt automatisch um ' + C.uhr(s.mailZeit) + ' Uhr</span>';
+    if (st.google) stat = e === 'weg' ? '<span class="status">' + ic('check') + 'Gmail-Entwurf wurde verschickt oder gelöscht</span>'
+      : e && e !== 'keine' ? '<span class="status ok">' + ic('check') + 'Gmail-Entwurf ist da und bleibt bis 14 Uhr aktuell</span>'
+      : '<span class="status">' + ic('clock') + 'Gmail-Entwurf kommt automatisch ab ' + C.uhr(s.mailZeit) + ' Uhr</span>';
     else stat = '<span class="status">' + ic('info') + 'Text kopieren oder in der Mail-App öffnen</span>';
     h += '<article class="card ad"><h2>' + ic('mail') + 'Bestellung ' + (mt === st.heute ? 'heute' : esc(C.datumKurz(mt))) + '</h2>' +
       '<p class="sub" style="margin:0">' + m.stueck + (m.stueck === 1 ? ' Jause' : ' Jausen') + ' für ' + esc(s.lieferant) + ' · ' + ex + ' Extras · ' + os.length + ' Personen</p>' + stat +
@@ -1892,7 +1916,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
       '<div class="btns"><button class="btn" data-a="buchen" data-art="zahlung">' + ic('plus') + 'Zahlung erhalten</button><button class="btn" data-a="buchen" data-art="schuld">' + ic('euro') + 'Schuld eintragen</button></div></article>';
     var link = waLink();
     h += '<article class="card ad"><h2>' + ic('link') + 'Link für die WhatsApp-Gruppe</h2>' + (link
-      ? '<pre class="txt">' + esc(link) + '</pre><div class="btns"><button class="btn" data-a="kopier" data-t="link">' + ic('copy') + 'Kopieren</button><a class="btn ks" href="https://wa.me/?text=' + encodeURIComponent('Jause bestellen (bis ' + C.uhr(s.bestellschluss) + ' Uhr): ' + link) + '" target="_blank" rel="noopener">' + ic('chat') + 'In WhatsApp teilen</a></div>' +
+      ? '<pre class="txt">' + esc(link) + '</pre><div class="btns"><button class="btn" data-a="kopier" data-t="link">' + ic('copy') + 'Kopieren</button><a class="btn ks" href="https://wa.me/?text=' + encodeURIComponent('Jause bestellen: ' + link) + '" target="_blank" rel="noopener">' + ic('chat') + 'In WhatsApp teilen</a></div>' +
         (ad.zugangscode ? '' : '<p class="hint">Ohne Gruppen-Code kann jeder mit dem Link alles sehen.</p>')
       : '<p class="sub" style="margin:0">In der echten Version steht hier dein Link (z. B. https://deinname.github.io/jause/?code=…) zum Kopieren und Teilen.</p>') + '</article>';
     if (ad.abrechnungen.length) {
@@ -1905,7 +1929,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     var tage = s.bestelltage.map(function (x) { return C.WK[x]; }).join(', ');
     var menu = [
       ['mail', 'Mail & ' + s.lieferant, ad.empfaenger || 'Adresse fehlt noch'],
-      ['zeiten', 'Zeiten & Tage', 'Schluss ' + C.uhr(s.bestellschluss) + ' · Mail ' + C.uhr(s.mailZeit) + (s.abholung ? ' · Abholung ' + C.uhr(s.abholung) : '') + ' · ' + tage],
+      ['zeiten', 'Zeiten & Tage', 'Mail ' + C.uhr(s.mailZeit) + (s.abholung ? ' · Abholung ' + C.uhr(s.abholung) : '') + ' · ' + tage],
       ['sortiment', 'Brot, Belag & Preise', 'Auswahl und Preise für die Abrechnung'],
       ['namen', 'Namen', C.aktiv(s, 'namen').length + ' Personen'],
       ['code', 'Gruppen-Code', ad.zugangscode ? 'Code: ' + ad.zugangscode : 'aus – jeder mit Link kommt rein'],
@@ -1986,8 +2010,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     h += '<pre class="txt">' + esc(m.body) + '</pre>';
     if (st.google) {
       var e = st.admin.entwuerfe[d];
-      h += '<p class="hint">' + (e && e !== 'keine' ? 'Der Entwurf liegt schon in Gmail. „Gmail-Entwurf erstellen“ ersetzt ihn durch den aktuellen Stand. ' : '') +
-        'Automatisch: an Bestelltagen um ' + C.uhr(s.mailZeit) + ' Uhr liegt dieser Text als Entwurf in Gmail' + (s.erinnerung && st.admin.meineMail ? ', dazu eine Erinnerung mit Abhol-Liste an ' + esc(st.admin.meineMail) : '') + '.</p>';
+      h += '<p class="hint">' + (e && e !== 'keine' && e !== 'weg' ? 'Der Entwurf liegt schon in Gmail. „Gmail-Entwurf erstellen“ ersetzt ihn sofort durch den aktuellen Stand. ' : '') +
+        'Automatisch: an Bestelltagen ab ' + C.uhr(s.mailZeit) + ' Uhr liegt dieser Text als Entwurf in Gmail, neue Bestellungen kommen bis 14 Uhr von selbst dazu' + (s.erinnerung && st.admin.meineMail ? '. Dazu kommt einmal eine Erinnerung mit Abhol-Liste an ' + esc(st.admin.meineMail) : '') + '.</p>';
     } else {
     }
     return h;
@@ -2017,7 +2041,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
   function fuerBody() {
     var st = SH.state, s = S(), d = st.d;
     if (st.step !== 'ed') {
-      return tagSeg(d, 'sh-tag') + '<p class="hint">Auch nach Bestellschluss möglich. Wer schon bestellt hat, ist markiert.</p><div class="pgrid">' + sortNamen(s).map(function (p) {
+      return tagSeg(d, 'sh-tag') + '<p class="hint">Wer schon bestellt hat, ist markiert.</p><div class="pgrid">' + sortNamen(s).map(function (p) {
         var o = orderVon(d, p.id);
         return '<button class="nm' + (o ? ' on' : '') + '" data-a="fuer-p" data-p="' + esc(p.id) + '">' + av(p.id, true) + '<span><b>' + esc(C.kurzName(s, p.id)) + '</b><small>' + (o ? (o.settled ? 'abgerechnet' : 'hat bestellt') : 'noch nichts') + '</small></span></button>';
       }).join('') + '</div>';
@@ -2103,8 +2127,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
       h += schalter('namenInMail', 'Namen in der Mail anführen', v.namenInMail);
       if (A.st.google) h += schalter('erinnerung', 'Um ' + C.uhr(S().mailZeit) + ' Uhr Erinnerung + Abhol-Liste an mich mailen', v.erinnerung);
     } else if (st.s === 'zeiten') {
-      h += '<label class="f">Bestellschluss<input type="time" data-in="set-f" data-key="bestellschluss" value="' + esc(v.bestellschluss) + '"></label>';
-      h += '<label class="f">Mail-Entwurf um<small>Muss nach dem Bestellschluss liegen.</small><input type="time" data-in="set-f" data-key="mailZeit" value="' + esc(v.mailZeit) + '"></label>';
+      h += '<label class="f">Mail-Entwurf um<small>Ab dann liegt die Bestellung als Entwurf in Gmail. Spätere Bestellungen kommen bis 14 Uhr automatisch dazu.</small><input type="time" data-in="set-f" data-key="mailZeit" value="' + esc(v.mailZeit) + '"></label>';
       h += '<label class="f">Abholung ca. um<small>Steht in Betreff und Mail. Leer = kommt nicht vor.</small><input type="time" data-in="set-f" data-key="abholung" value="' + esc(v.abholung) + '"></label>';
       h += '<div><p class="lbl" style="margin-top:0">Bestelltage</p><div class="days7">' + [1, 2, 3, 4, 5, 6, 7].map(function (x) {
         var on = v.bestelltage.indexOf(x) >= 0;
