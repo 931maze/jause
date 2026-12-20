@@ -1708,6 +1708,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     return admin ? '<button class="ampel a-' + w + '" data-a="ampel-admin" role="status">' + inner + '</button>'
       : '<div class="ampel a-' + w + '" role="status">' + inner + '</div>';
   }
+  /* Alter Google-Code (vor „Entwurf nur per Knopf“): schickt noch mailZeit/erinnerung mit
+     und macht um 8:00 von selbst einen Gmail-Entwurf. Der neue Code kennt beides nicht mehr. */
+  function altCodeHinweis() {
+    var s = A.st && A.st.settings;
+    if (!A.st.google || !s || !('mailZeit' in s || 'erinnerung' in s)) return '';
+    return '<div class="band warn">' + ic('alert') + '<div><b>Alter Google-Code:</b> In Apps Script steckt noch der alte Code. Er macht um ' +
+      esc(C.uhr(C.istZeit(s.mailZeit) ? s.mailZeit : '08:00')) + ' Uhr von selbst einen Gmail-Entwurf. Bitte den Code aus der Anleitung einfügen und speichern, dann Bereitstellen → Bereitstellungen verwalten → Stift → Neue Version → Bereitstellen.</div></div>';
+  }
   function ampelKarte() {
     var st = A.st;
     if (st.ampel == null) return '<article class="card ad"><h2>' + ic('ampel') + 'Ampel</h2><p class="sub" style="margin:0">Für die Ampel braucht der Google-Teil den neuen Code: in Apps Script einfügen, dann Bereitstellen → Bereitstellungen verwalten → Stift → Neue Version.</p></article>';
@@ -1961,6 +1969,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     var ad = st.admin, mt = adminTag(), os = st.orders[mt] || [], m = C.mail(sVoll(), mt, os), no = C.notiz(s, mt, os), h = '';
     var ex = 0; no.bb.concat(no.g).forEach(function (x) { ex += x.n; });
     h += '<section class="hello"><div class="grow"><h1>Admin</h1><p>Mail, Abrechnung und Kassa.</p></div><button class="link" data-a="logout">Abmelden</button></section>';
+    h += altCodeHinweis();
     h += ampelKarte();
     var e = ad.entwuerfe[mt], stat;
     if (st.google) stat = !e || e === 'keine' || e === 'weg' ? '<span class="status">' + ic('info') + 'Noch kein Gmail-Entwurf – du erstellst ihn unter „Mail ansehen“</span>'
