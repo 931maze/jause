@@ -357,6 +357,33 @@ pre.txt{white-space:pre-wrap;font:14px/1.45 ui-monospace,SFMono-Regular,Menlo,Co
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:95;overflow:hidden}
 .confetti i{position:absolute;top:-20px;width:10px;height:14px;border-radius:3px;animation:fall 1.4s cubic-bezier(.3,.6,.5,1) forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.9}}
+/* PIN, Jausenholer, Kassen, Hilfe */
+.pin{display:flex;flex-direction:column;gap:12px}
+.pin h2,.holer h2{display:flex;align-items:center;gap:8px}
+.pin h2 .ic{width:22px;height:22px}
+.pin form{display:flex;gap:8px}
+.pinf{flex:1;min-width:0;font:700 26px/1 var(--fd);letter-spacing:.45em;text-align:center;padding:10px 0 10px .45em;-webkit-text-security:disc}
+.holer{display:flex;align-items:center;gap:12px}
+.holer>.ic{width:30px;height:30px;flex:none}
+.holer .grow{flex:1;min-width:0}
+.holer b{font:600 17px/1.2 var(--fd);display:block}
+.holer small{display:block;color:var(--ink2);font-size:13.5px;margin-top:3px}
+.chip .av.s{width:34px;height:34px;font-size:14px;flex:none}
+.sl small.kz{display:block;margin-top:2px}
+.hilfe-link{display:flex;align-items:center;justify-content:center;gap:8px;margin:2px auto 0;padding:12px 16px;font:600 15px var(--fd);color:var(--ink2);text-decoration:underline;text-underline-offset:3px}
+details.faq{border-top:1px solid var(--line);padding:11px 2px}
+details.faq:first-child{border-top:0}
+details.faq summary{font:600 16px/1.3 var(--fd);cursor:pointer;list-style:none;display:flex;gap:10px;align-items:center}
+details.faq summary::-webkit-details-marker{display:none}
+details.faq summary::after{content:"+";margin-left:auto;font:700 21px/1 var(--fd);color:var(--mut)}
+details.faq[open] summary::after{content:"–"}
+details.faq p{margin-top:7px;color:var(--ink2);font-size:14.5px;line-height:1.45}
+.msg{padding:10px 0;border-top:1px solid var(--line)}
+.msg:first-child{border-top:0}
+.msg .d{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mut);font-weight:700}
+.msg .d .link{margin-left:auto;padding:4px 2px;font-size:13px}
+.msg p{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:3px;font-size:14.5px;line-height:1.4;color:var(--ink2)}
+.msg.neu p{color:var(--ink);font-weight:700}
 @media (min-width:520px){.names{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:380px){.ttl b{font-size:21px}.clock{padding:6px 10px;font-size:13px}.hello h1{font-size:25px}}
 
@@ -664,7 +691,7 @@ pre.txt{white-space:pre-wrap;font:14px/1.45 ui-monospace,SFMono-Regular,Menlo,Co
 var JauseCore = (function () {
   'use strict';
 
-  var VERSION = '1.0';
+  var VERSION = '2.0';
   var WT = ['', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
   var WK = ['', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
   var LISTEN = ['brot', 'belag', 'kaese', 'gemuese', 'saucen', 'getraenke', 'backbox'];
@@ -747,6 +774,10 @@ var JauseCore = (function () {
       bestellschluss: '07:45',
       abholung: '08:30',
       bestelltage: [1, 2, 3, 4],
+      // Jausenholer: wer holen geht, hat eine eigene Kassa. Alte Buchungen ohne „bei“ gehören zur Hauptkassa.
+      holer: [],
+      hauptKassa: '',
+      pinAktiv: true,
       zugangscode: '',
       adminPasswort: '',
       namen: [
@@ -824,8 +855,9 @@ var JauseCore = (function () {
   // Kein Bestellschluss: an Bestelltagen kann man den ganzen Tag für heute bestellen.
   function heuteOffen(s, c) { return istBestelltag(s, c.date); }
   // Ampel für den Bestelltag: ja = grün, offen = gelb (Standard, jeden Tag neu), nein = rot
-  function ampelTitel(w, d, heute) {
+  function ampelTitel(w, d, heute, holer) {
     var am = d === heute ? 'Heute' : 'Am ' + WT[wochentag(d)];
+    if (w === 'ja' && holer) return holer + (d === heute ? ' geht heute Jausen holen' : ' geht am ' + WT[wochentag(d)] + ' Jausen holen');
     if (w === 'ja') return am + ' wird bestellt';
     if (w === 'nein') return am + ' wird nicht bestellt';
     return d === heute ? 'Noch nicht entschieden' : WT[wochentag(d)] + ': noch nicht entschieden';
@@ -859,6 +891,10 @@ var JauseCore = (function () {
     for (k in s) if (Object.prototype.hasOwnProperty.call(s, k) && s[k] !== undefined && s[k] !== null) d[k] = s[k];
     LISTEN.concat(['namen']).forEach(function (g) { if (!Array.isArray(d[g]) || !d[g].length) d[g] = defaults()[g]; });
     if (!Array.isArray(d.bestelltage)) d.bestelltage = [1, 2, 3, 4];
+    if (!Array.isArray(d.holer)) d.holer = [];
+    d.holer = uniq(d.holer);
+    d.hauptKassa = String(d.hauptKassa || '');
+    d.pinAktiv = d.pinAktiv !== false && d.pinAktiv !== 'false';
     if (!istZeit(d.bestellschluss)) d.bestellschluss = '07:45';
     if (d.abholung !== '' && !istZeit(d.abholung)) d.abholung = '08:30';
     d.namenInMail = d.namenInMail !== false && d.namenInMail !== 'false';
@@ -1054,13 +1090,38 @@ var JauseCore = (function () {
     Object.keys(m).forEach(function (k) { m[k] = m[k] / 100; });
     return m;
   }
+  /* ---------- Jausenholer & Kassen ---------- */
+  // Wer holen kann (nur Namen, die es gibt). Leer = eine gemeinsame Kassa wie früher.
+  function kassenVon(s) { return uniq(s.holer).filter(function (id) { var p = finde(s, 'namen', id); return p && !p.aus; }); }
+  // Zu dieser Kassa gehören alte Buchungen ohne „bei“
+  function hauptKassa(s) { var k = kassenVon(s); return k.indexOf(s.hauptKassa) >= 0 ? s.hauptKassa : (k[0] || ''); }
+  function kassaVon(b, haupt) { return (b && b.bei) || haupt || ''; }
+  // Salden je Person und Kassa: { person: { kassa: betrag } }, − = Schulden
+  function saldenBei(buch, haupt) {
+    var m = {};
+    arr(buch).forEach(function (b) {
+      var p = m[b.person] = m[b.person] || {}, k = kassaVon(b, haupt);
+      p[k] = (p[k] || 0) + Math.round(Number(b.betrag) * 100);
+    });
+    Object.keys(m).forEach(function (p) { Object.keys(m[p]).forEach(function (k) { m[p][k] = m[p][k] / 100; }); });
+    return m;
+  }
+  // Einfacher Hash nur für die Vorschau im Browser (Google nimmt SHA-256)
+  function einfachHash(t) {
+    var h1 = 0xdeadbeef, h2 = 0x41c6ce57; t = String(t);
+    for (var i = 0; i < t.length; i++) { var ch = t.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (h2 >>> 0).toString(16) + (h1 >>> 0).toString(16);
+  }
 
   /* =====================================================================
      API: dieselben Aktionen für Vorschau (Speicher im Browser)
      und Google (Speicher in der Google-Tabelle).
      store: settings/saveSettings, orders/putOrder/delOrder/setSettled/clearSettled,
-            ledger/addLedger, settlements/addSettlement/patchSettlement, prop/setProp/delProp/propKeys
-     env:   clock(), now(), id(), lock(fn), google, demo, createDraft?, deleteDraft?, meineMail?, appUrl?
+            ledger/addLedger, settlements/addSettlement/patchSettlement, prop/setProp/delProp/propKeys,
+            feedback/addFeedback/patchFeedback
+     env:   clock(), now(), id(), lock(fn), google, demo, hash?, createDraft?, deleteDraft?, meineMail?, appUrl?
      ===================================================================== */
   function makeApi(store, env) {
     function S() { return mitStandard(store.settings()); }
@@ -1078,6 +1139,56 @@ var JauseCore = (function () {
     function mussAdmin(s, a) { pruefCode(s, a); if (!istAdmin(a)) throw fehler('Bitte im Admin-Bereich neu anmelden.', 'login'); }
     function bestellungVon(alle, d, p) { for (var i = 0; i < alle.length; i++) if (alle[i].date === d && alle[i].person === p) return alle[i]; return null; }
     function ampelVon(d) { var v = store.prop('ampel_' + d); return v === 'ja' || v === 'nein' ? v : 'offen'; }
+    function holerVon(d) { return String(store.prop('holer_' + d) || ''); }
+
+    /* ----- Persönliche PIN: schützt den eigenen Namen beim Bestellen ----- */
+    function hash(t) { return env.hash ? env.hash(t) : einfachHash(t); }
+    function pinVon(p) { try { var x = JSON.parse(store.prop('pin_' + p) || 'null'); return x && x.h ? x : null; } catch (e) { return null; } }
+    function pinsAlle() { return arr(store.propKeys()).filter(function (k) { return k.indexOf('pin_') === 0; }).map(function (k) { return k.slice(4); }); }
+    // Personen-Token (nach richtiger PIN) → Personen-ID, sonst ''
+    function personVon(a) {
+      if (!a || !a.ptoken) return '';
+      var v = String(store.prop('ptok_' + a.ptoken) || ''), i = v.indexOf('|');
+      if (i < 0 || !(Number(v.slice(0, i)) > env.now())) return '';
+      return v.slice(i + 1);
+    }
+    function neuerPtoken(p) {
+      var t = env.id() + env.id() + env.id();
+      store.setProp('ptok_' + t, String(env.now() + 180 * 86400000) + '|' + p);
+      return t;
+    }
+    // Passende Absage: abgelaufene Admin-Anmeldung → neu anmelden, fehlende PIN → PIN eingeben
+    function verweigert(a, ich, text) {
+      if (a.token || (!ich && !a.ptoken)) return fehler('Bitte im Admin-Bereich neu anmelden.', 'login');
+      if (!ich) return fehler('Bitte gib zuerst deine PIN ein.', 'pin');
+      return fehler(text || 'Das darf nur der Admin oder der Jausenholer selbst.');
+    }
+    // Darf diese Anfrage für Person p bestellen? (Admin immer; sonst nur mit PIN, wenn p eine hat)
+    function mussPerson(s, a, p) {
+      if (!s.pinAktiv || istAdmin(a) || !pinVon(p)) return;
+      if (personVon(a) !== p) throw a.token ? fehler('Bitte im Admin-Bereich neu anmelden.', 'login') : fehler('Bitte gib zuerst deine PIN ein.', 'pin');
+    }
+    /* ----- Kassen: Admin darf alles, ein Jausenholer nur in seiner eigenen Kassa ----- */
+    function kassaFuer(s, bei) {
+      var ks = kassenVon(s);
+      if (!ks.length) return '';
+      bei = String(bei || '') || hauptKassa(s);
+      if (ks.indexOf(bei) < 0) throw fehler('Diese Kassa gibt es nicht (mehr).');
+      return bei;
+    }
+    function mussKassa(s, a, bei) {
+      pruefCode(s, a);
+      if (istAdmin(a)) return;
+      var ich = personVon(a);
+      if (ich && bei && ich === bei && kassenVon(s).indexOf(ich) >= 0) return;
+      throw verweigert(a, ich);
+    }
+    function offeneTageVon(alle, bis, nurHoler) {
+      var offen = {};
+      alle.forEach(function (o) { if (!o.settled && o.date <= bis) (offen[o.date] = offen[o.date] || []).push(o); });
+      return Object.keys(offen).sort().map(function (d) { return { date: d, orders: offen[d], holer: holerVon(d) }; })
+        .filter(function (t) { return !nurHoler || t.holer === nurHoler; });
+    }
 
     function zustand(a) {
       var s = S(), c = env.clock(), tag = bestellTag(s, c), alle = store.orders();
@@ -1090,20 +1201,26 @@ var JauseCore = (function () {
           letzte[o.person] = { date: o.date, items: o.items, g: o.g, bb: o.bb };
         }
       });
-      var buch = store.ledger();
+      var buch = store.ledger(), ich = personVon(a), haupt = hauptKassa(s);
       var st = {
         ok: true, v: VERSION, google: !!env.google, demo: !!env.demo,
-        clock: c, heute: c.date, tag: tag, heuteOffen: offen, ampel: ampelVon(tag),
+        features: { pin: true, holer: true, feedback: !!store.feedback },
+        clock: c, heute: c.date, tag: tag, heuteOffen: offen, ampel: ampelVon(tag), holer: holerVon(tag),
         msBisSchluss: null,
         settings: oeffentlich(s), orders: orders, letzte: letzte,
-        salden: salden(buch), buchungen: buch.slice(-600)
+        salden: salden(buch), saldenBei: saldenBei(buch, haupt), hauptKassa: haupt, buchungen: buch.slice(-600),
+        pins: pinsAlle(), ich: ich
       };
+      if (ich && kassenVon(s).indexOf(ich) >= 0) {
+        st.kassa = {
+          bei: ich, offeneTage: offeneTageVon(alle, c.date, ich),
+          abrechnungen: arr(store.settlements()).filter(function (r) { return r.bei === ich; }).slice(-10).reverse()
+        };
+      }
       if (istAdmin(a)) st.admin = adminTeil(s, alle, c, tag);
       return st;
     }
     function adminTeil(s, alle, c, tag) {
-      var offen = {};
-      alle.forEach(function (o) { if (!o.settled && o.date <= c.date) (offen[o.date] = offen[o.date] || []).push(o); });
       var entwuerfe = {}, entwurfAktuell = {};
       [c.date, tag].forEach(function (d) {
         var v = store.prop('draft_' + d); if (!v) return;
@@ -1112,8 +1229,9 @@ var JauseCore = (function () {
       });
       return {
         empfaenger: s.empfaenger, cc: s.cc, zugangscode: s.zugangscode,
-        offeneTage: Object.keys(offen).sort().map(function (d) { return { date: d, orders: offen[d] }; }),
+        offeneTage: offeneTageVon(alle, c.date, ''),
         abrechnungen: arr(store.settlements()).slice(-30).reverse(),
+        nachrichten: arr(store.feedback ? store.feedback() : []).slice(-60).reverse(),
         entwuerfe: entwuerfe, entwurfAktuell: entwurfAktuell,
         meineMail: env.meineMail ? env.meineMail() : '',
         appUrl: env.appUrl ? env.appUrl() : ''
@@ -1131,6 +1249,7 @@ var JauseCore = (function () {
         var c = env.clock(), tag = bestellTag(s, c);
         var p = finde(s, 'namen', a.person);
         if (!p || p.aus) throw fehler('Diesen Namen gibt es nicht mehr. Bitte neu wählen.', 'name');
+        mussPerson(s, a, p.id);
         if (a.date !== tag) throw fehler('Die App war nicht mehr aktuell. Bitte nochmal versuchen.', 'zuspaet');
         if (ampelVon(a.date) === 'nein') throw fehler(ampelTitel('nein', a.date, c.date) + ' – der Admin hat die Ampel auf Rot gestellt.', 'ampel');
         var o = normBestellung(s, a.order, true), f = pruefBestellung(o);
@@ -1146,6 +1265,7 @@ var JauseCore = (function () {
       return env.lock(function () {
         var s = S(); pruefCode(s, a);
         var c = env.clock(), tag = bestellTag(s, c);
+        mussPerson(s, a, String(a.person || ''));
         if (a.date !== tag) throw fehler('Die App war nicht mehr aktuell. Bitte nochmal versuchen.', 'zuspaet');
         var alt = bestellungVon(store.orders(), a.date, a.person);
         if (alt && alt.settled) throw fehler('Diese Bestellung ist schon abgerechnet.');
@@ -1207,11 +1327,11 @@ var JauseCore = (function () {
         arr(store.propKeys()).forEach(function (k) { if (k.indexOf('tok_') === 0 && Number(store.prop(k)) < jetzt) store.delProp(k); });
         var t = env.id() + env.id();
         store.setProp('tok_' + t, String(jetzt + 90 * 86400000));
-        var st = zustand({ token: t }); st.token = t; return st;
+        var st = zustand({ token: t, ptoken: a.ptoken }); st.token = t; return st;
       });
     };
 
-    H.logout = function (a) { if (a.token) store.delProp('tok_' + a.token); return zustand({}); };
+    H.logout = function (a) { pruefCode(S(), a); if (a.token) store.delProp('tok_' + a.token); return zustand({ ptoken: a.ptoken }); };
 
     /* ----- Admin ----- */
     H.adminBestellen = function (a) {
@@ -1237,7 +1357,13 @@ var JauseCore = (function () {
         var MEHR = { anrede: 200, einleitung: 300, schluss: 300, signatur: 400 };
         for (k in TEXT) if (p[k] !== undefined) s[k] = sauber(p[k], TEXT[k]);
         for (k in MEHR) if (p[k] !== undefined) s[k] = mehrzeilig(p[k], MEHR[k]);
-        ['namenInMail'].forEach(function (b) { if (p[b] !== undefined) s[b] = !!p[b]; });
+        ['namenInMail', 'pinAktiv'].forEach(function (b) { if (p[b] !== undefined) s[b] = !!p[b]; });
+        if (p.holer !== undefined || p.hauptKassa !== undefined) {
+          if (p.holer !== undefined) s.holer = uniq(p.holer).filter(function (id) { return !!finde(s, 'namen', id); }).slice(0, 10);
+          // Hauptkassa (alte Schulden) muss ein Jausenholer sein: gewünschte, sonst bisherige, sonst der erste
+          var hl = arr(s.holer), hk = [String(p.hauptKassa || ''), String(s.hauptKassa || '')].filter(function (x) { return x && hl.indexOf(x) >= 0; });
+          s.hauptKassa = hk[0] || hl[0] || '';
+        }
         ['empfaenger', 'cc'].forEach(function (f) {
           if (p[f] !== undefined && s[f]) {
             s[f].split(/[,;]/).forEach(function (m) { m = m.trim(); if (m && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) throw fehler('Mail-Adresse prüfen: ' + m); });
@@ -1298,15 +1424,16 @@ var JauseCore = (function () {
 
     H.buchen = function (a) {
       return env.lock(function () {
-        var s = S(); mussAdmin(s, a);
+        var s = S(), bei = kassaFuer(s, a.bei); mussKassa(s, a, bei);
         var p = finde(s, 'namen', a.person); if (!p) throw fehler('Bitte eine Person wählen.');
+        if (bei && p.id === bei) throw fehler(p.name + ' kann bei sich selbst keine Schulden haben.');
         var b = zahl(a.betrag);
         if (!(b > 0) || b > 2000) throw fehler('Bitte einen Betrag über 0 € eingeben (z. B. 10 oder 6,50).');
         var art = a.art === 'schuld' ? 'schuld' : 'zahlung';
         var c = env.clock();
         store.addLedger([{
           id: 'B' + env.id(), date: c.date, ts: stempel(c), person: p.id, betrag: art === 'zahlung' ? b : -b,
-          art: art, text: sauber(a.text, 80) || (art === 'zahlung' ? 'Zahlung' : 'Buchung'), ref: ''
+          art: art, text: sauber(a.text, 80) || (art === 'zahlung' ? 'Zahlung' : 'Buchung'), ref: '', bei: bei
         }]);
         return zustand(a);
       });
@@ -1319,39 +1446,56 @@ var JauseCore = (function () {
         if (d < c.date) throw fehler('Dieser Tag ist schon vorbei.');
         if (['ja', 'offen', 'nein'].indexOf(w) < 0) throw fehler('Bitte Grün, Gelb oder Rot wählen.');
         if (w === 'offen') store.delProp('ampel_' + d); else store.setProp('ampel_' + d, w);
+        if (w !== 'ja') store.delProp('holer_' + d);
+        var h = w === 'ja' && holerVon(d) ? personName(s, holerVon(d)) : '';
         var st = zustand(a);
-        st.info = { ja: 'Grün', offen: 'Gelb', nein: 'Rot' }[w] + ': Alle sehen jetzt „' + ampelTitel(w, d, c.date) + '“.';
+        st.info = { ja: 'Grün', offen: 'Gelb', nein: 'Rot' }[w] + ': Alle sehen jetzt „' + ampelTitel(w, d, c.date, h) + '“.';
         return st;
       });
     };
 
     H.storno = function (a) {
       return env.lock(function () {
-        var s = S(); mussAdmin(s, a);
-        var buch = store.ledger(), e = null;
+        var s = S(), buch = store.ledger(), e = null;
         buch.forEach(function (x) { if (x.id === a.id) e = x; });
+        pruefCode(s, a);
         if (!e) throw fehler('Buchung nicht gefunden.');
+        mussKassa(s, a, kassaVon(e, hauptKassa(s)));
         if (e.art === 'storno') throw fehler('Ein Storno kann man nicht stornieren.');
         if (buch.some(function (x) { return x.ref === e.id && x.art === 'storno'; })) throw fehler('Schon storniert.');
         var c = env.clock();
-        store.addLedger([{ id: 'B' + env.id(), date: c.date, ts: stempel(c), person: e.person, betrag: -Number(e.betrag), art: 'storno', text: 'Storno: ' + e.text, ref: e.id }]);
+        store.addLedger([{ id: 'B' + env.id(), date: c.date, ts: stempel(c), person: e.person, betrag: -Number(e.betrag), art: 'storno', text: 'Storno: ' + e.text, ref: e.id, bei: e.bei || '' }]);
         return zustand(a);
       });
     };
 
     H.abrechnen = function (a) {
       return env.lock(function () {
-        var s = S(); mussAdmin(s, a);
+        var s = S(); pruefCode(s, a);
         var tage = uniq(a.tage).filter(istDatum).sort();
         if (!tage.length) throw fehler('Bitte mindestens einen Tag wählen.');
+        // Ohne Angabe: die Kassa von dem, der an diesen Tagen geholt hat (sonst die Hauptkassa)
+        var hs = uniq(tage.map(holerVon));
+        var bei = kassaFuer(s, a.bei || (hs.length === 1 && kassenVon(s).indexOf(hs[0]) >= 0 ? hs[0] : ''));
+        mussKassa(s, a, bei);
+        var admin = istAdmin(a);
         var alle = store.orders();
         tage.forEach(function (d) {
           var os = alle.filter(function (o) { return o.date === d; });
           if (!os.length) throw fehler('Für ' + datumKurz(d) + ' gibt es keine Bestellungen.');
           if (os.some(function (o) { return o.settled; })) throw fehler(datumKurz(d) + ' ist schon abgerechnet.');
+          if (!admin && holerVon(d) !== bei) throw fehler('Du kannst nur Tage verbuchen, an denen du geholt hast (' + datumKurz(d) + ').');
         });
+        // Hat inzwischen noch jemand bestellt? (Die App zeigte dann einen älteren Stand.)
+        if (Array.isArray(a.personen)) {
+          var bekannt = uniq(a.personen);
+          alle.forEach(function (o) {
+            if (tage.indexOf(o.date) >= 0 && bekannt.indexOf(o.person) < 0) throw fehler('Inzwischen hat noch jemand bestellt (' + personName(s, o.person) + '). Bitte die Abrechnung neu öffnen.', 'zuspaet');
+          });
+        }
+        // Der Holer zahlt seine eigene Jause selbst – dafür gibt es keine Schulden
         var z = arr(a.zeilen).map(function (x) { return { person: String(x.person), betrag: round2(zahl(x.betrag)) }; })
-          .filter(function (x) { return x.betrag > 0; });
+          .filter(function (x) { return x.betrag > 0 && x.person !== bei; });
         z.forEach(function (x) {
           if (!finde(s, 'namen', x.person)) throw fehler('Unbekannte Person in der Abrechnung.');
           if (x.betrag > 500) throw fehler('Ein Betrag über 500 € – bitte prüfen.');
@@ -1362,31 +1506,132 @@ var JauseCore = (function () {
         var summe = 0;
         store.addLedger(z.map(function (x) {
           summe += x.betrag;
-          return { id: 'B' + env.id(), date: c.date, ts: stempel(c), person: x.person, betrag: -x.betrag, art: 'rechnung', text: text, ref: sid };
+          return { id: 'B' + env.id(), date: c.date, ts: stempel(c), person: x.person, betrag: -x.betrag, art: 'rechnung', text: text, ref: sid, bei: bei };
         }));
         store.setSettled(tage, sid);
         var r = zahl(a.rechnung);
-        store.addSettlement({ id: sid, ts: stempel(c), tage: tage, rechnung: r > 0 ? r : 0, summe: round2(summe), notiz: nz, status: 'gebucht', zeilen: z });
+        store.addSettlement({ id: sid, ts: stempel(c), tage: tage, rechnung: r > 0 ? r : 0, summe: round2(summe), notiz: nz, status: 'gebucht', zeilen: z, bei: bei });
         var st = zustand(a); st.info = z.length + ' Personen verbucht, zusammen ' + euro(summe) + '.'; return st;
       });
     };
 
     H.abrechnungZurueck = function (a) {
       return env.lock(function () {
-        var s = S(); mussAdmin(s, a);
-        var rec = null;
+        var s = S(), rec = null;
+        pruefCode(s, a);
         arr(store.settlements()).forEach(function (x) { if (x.id === a.id) rec = x; });
         if (!rec) throw fehler('Abrechnung nicht gefunden.');
+        mussKassa(s, a, kassaVon(rec, hauptKassa(s)));
         if (rec.status === 'storniert') throw fehler('Schon rückgängig gemacht.');
         var buch = store.ledger(), c = env.clock(), neu = [];
         buch.forEach(function (e) {
           if (e.ref === rec.id && e.art === 'rechnung' && !buch.some(function (x) { return x.ref === e.id && x.art === 'storno'; })) {
-            neu.push({ id: 'B' + env.id(), date: c.date, ts: stempel(c), person: e.person, betrag: -Number(e.betrag), art: 'storno', text: 'Storno: ' + e.text, ref: e.id });
+            neu.push({ id: 'B' + env.id(), date: c.date, ts: stempel(c), person: e.person, betrag: -Number(e.betrag), art: 'storno', text: 'Storno: ' + e.text, ref: e.id, bei: e.bei || '' });
           }
         });
         if (neu.length) store.addLedger(neu);
         store.clearSettled(rec.id);
         store.patchSettlement(rec.id, { status: 'storniert' });
+        return zustand(a);
+      });
+    };
+
+    /* ----- PIN ----- */
+    function nameOk(s, id) { var p = finde(s, 'namen', id); if (!p || p.aus) throw fehler('Diesen Namen gibt es nicht mehr. Bitte neu wählen.', 'name'); return p; }
+    H.pinSetzen = function (a) {
+      return env.lock(function () {
+        var s = S(); pruefCode(s, a);
+        var p = nameOk(s, a.person), pin = String(a.pin || '');
+        if (!/^\d{4}$/.test(pin)) throw fehler('Die PIN hat genau 4 Ziffern.');
+        // Neue PIN: wer den Namen zuerst antippt. Ändern: nur mit der alten PIN (oder nach dem Zurücksetzen durch den Admin).
+        if (pinVon(p.id) && personVon(a) !== p.id) throw fehler('Für ' + p.name + ' gibt es schon eine PIN. Bitte eingeben.', 'pinda');
+        var salz = env.id() + env.id();
+        store.setProp('pin_' + p.id, JSON.stringify({ h: hash(salz + ':' + pin), s: salz }));
+        store.delProp('pinFehler_' + p.id);
+        var t = neuerPtoken(p.id), st = zustand({ ptoken: t, token: a.token });
+        st.ptoken = t; st.info = 'PIN gespeichert. Nur du kannst jetzt mit deinem Namen bestellen.'; return st;
+      });
+    };
+    H.pinLogin = function (a) {
+      return env.lock(function () {
+        var s = S(); pruefCode(s, a);
+        var p = nameOk(s, a.person), x = pinVon(p.id);
+        if (!x) throw fehler('Für ' + p.name + ' gibt es noch keine PIN.', 'pinneu');
+        var f = {}; try { f = JSON.parse(store.prop('pinFehler_' + p.id) || '{}'); } catch (e) { f = {}; }
+        if (f.bis && f.bis > env.now()) throw fehler('Zu viele falsche Versuche. Bitte ' + Math.ceil((f.bis - env.now()) / 60000) + ' Min. warten oder den Admin fragen.');
+        if (hash(x.s + ':' + String(a.pin || '')) !== x.h) {
+          f.n = (f.n || 0) + 1;
+          if (f.n >= 5) f = { n: 0, bis: env.now() + 15 * 60000 };
+          store.setProp('pinFehler_' + p.id, JSON.stringify(f));
+          throw fehler(f.bis ? 'Die PIN stimmt nicht. Zu viele Versuche – bitte 15 Min. warten oder den Admin fragen.' : 'Die PIN stimmt nicht.');
+        }
+        store.delProp('pinFehler_' + p.id);
+        var t = neuerPtoken(p.id), st = zustand({ ptoken: t, token: a.token });
+        st.ptoken = t; return st;
+      });
+    };
+    H.pinAbmelden = function (a) {
+      pruefCode(S(), a);
+      if (a.ptoken) store.delProp('ptok_' + a.ptoken);
+      return zustand({ token: a.token });
+    };
+    H.pinReset = function (a) {
+      return env.lock(function () {
+        var s = S(); mussAdmin(s, a);
+        var p = finde(s, 'namen', a.person); if (!p) throw fehler('Unbekannte Person.');
+        store.delProp('pin_' + p.id); store.delProp('pinFehler_' + p.id);
+        arr(store.propKeys()).forEach(function (k) {
+          if (k.indexOf('ptok_') === 0 && String(store.prop(k) || '').split('|')[1] === p.id) store.delProp(k);
+        });
+        var st = zustand(a); st.info = 'PIN von ' + p.name + ' gelöscht. Beim nächsten Bestellen legt ' + vorname(s, p.id) + ' eine neue fest.'; return st;
+      });
+    };
+
+    /* ----- Wer holt die Jause? ----- */
+    H.holen = function (a) {
+      return env.lock(function () {
+        var s = S(); pruefCode(s, a);
+        var c = env.clock(), d = istDatum(a.date) ? a.date : bestellTag(s, c);
+        if (d < c.date) throw fehler('Dieser Tag ist schon vorbei.');
+        var admin = istAdmin(a), ich = personVon(a), wer = String(a.person || ''), alt = holerVon(d);
+        if (wer) {
+          if (kassenVon(s).indexOf(wer) < 0) throw fehler('Diese Person ist nicht als Jausenholer eingetragen (Admin → Einstellungen → Jausenholer).');
+          if (!admin && ich !== wer) throw verweigert(a, ich, 'Nur ' + vorname(s, wer) + ' selbst oder der Admin kann das.');
+          if (!admin && ampelVon(d) === 'nein') throw fehler(ampelTitel('nein', d, c.date) + ' – der Admin hat die Ampel auf Rot gestellt.', 'ampel');
+          if (!admin && alt && alt !== wer) throw fehler(personName(s, alt) + ' holt schon die Jause.');
+          store.setProp('holer_' + d, wer);
+          store.setProp('ampel_' + d, 'ja');
+        } else {
+          if (!admin && (!ich || alt !== ich)) throw verweigert(a, ich, 'Das kann nur der Admin oder wer holt.');
+          store.delProp('holer_' + d);
+          // Sagt der Holer selbst ab, ist wieder offen, ob bestellt wird. Der Admin lässt die Ampel, wie sie ist.
+          if (!admin) store.delProp('ampel_' + d);
+        }
+        var st = zustand(a);
+        st.info = wer ? 'Alle sehen jetzt „' + ampelTitel('ja', d, c.date, personName(s, wer)) + '“.'
+          : admin ? 'Niemand ist als Jausenholer eingetragen.' : 'Erledigt – die Ampel steht wieder auf Gelb.';
+        return st;
+      });
+    };
+
+    /* ----- Hilfe & Feedback: Nachrichten an den Admin ----- */
+    H.feedback = function (a) {
+      return env.lock(function () {
+        var s = S(); pruefCode(s, a);
+        if (!store.feedback) throw fehler('Nachrichten gehen erst mit dem neuen Google-Code.');
+        var text = mehrzeilig(a.text, 1000).replace(/^\s+|\s+$/g, '');
+        if (text.length < 3) throw fehler('Bitte schreib kurz, worum es geht.');
+        if (arr(store.feedback()).filter(function (f) { return f.status !== 'erledigt'; }).length >= 200) throw fehler('Beim Admin liegen gerade sehr viele Nachrichten. Bitte später nochmal.');
+        var ich = personVon(a), wer = ich || (finde(s, 'namen', a.person) ? String(a.person) : '');
+        var c = env.clock();
+        store.addFeedback({ id: 'F' + env.id(), ts: stempel(c), person: wer, name: wer ? personName(s, wer) : 'ohne Namen', text: text, status: 'neu' });
+        var st = zustand(a); st.info = 'Danke! Deine Nachricht ist beim Admin.'; return st;
+      });
+    };
+    H.feedbackStatus = function (a) {
+      return env.lock(function () {
+        var s = S(); mussAdmin(s, a);
+        store.patchFeedback(String(a.id || ''), { status: a.status === 'erledigt' ? 'erledigt' : 'neu' });
         return zustand(a);
       });
     };
@@ -1445,6 +1690,7 @@ var JauseCore = (function () {
     jausePreis: jausePreis, bestellPreis: bestellPreis, preis: preis,
     zeilen: zeilen, extraZeilen: extraZeilen, mail: mail, notiz: notiz,
     aufteilen: aufteilen, abrechnungsVorschlag: abrechnungsVorschlag, salden: salden,
+    saldenBei: saldenBei, kassenVon: kassenVon, hauptKassa: hauptKassa, kassaVon: kassaVon,
     makeApi: makeApi
   };
 })();
@@ -1479,6 +1725,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
   function fmt(x) { return (Math.round(x * 100) / 100).toFixed(2).replace('.', ','); }
   function stueckSumme(os) { var n = 0; (os || []).forEach(function (o) { n += C.stueck(o); }); return n; }
   function sortNamen(s) { return C.aktiv(s, 'namen').slice().sort(function (a, b) { return a.name.localeCompare(b.name, 'de'); }); }
+  function jausen(n) { return n + (n === 1 ? ' Jause' : ' Jausen'); }
   function saldoWort(v) { return v < -0.004 ? 'Schulden ' + C.euro(-v) : (v > 0.004 ? 'Guthaben ' + C.euro(v) : 'ausgeglichen'); }
 
   /* ---------- Wo läuft die App? ---------- */
@@ -1498,7 +1745,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
   }
 
   var A = {
-    st: null, tab: 'bestellen', me: LS.get('jause.me', null), token: LS.get('jause.token', null),
+    st: null, tab: 'bestellen', me: LS.get('jause.me', null), token: LS.get('jause.token', null), ptoken: LS.get('jause.ptoken', null),
+    pinSchritt: null, kassaSel: 'alle', alleNachrichten: false,
     code: '', needCode: false, offline: false, offErr: '', saving: false, busy: 0, ed: {},
     neu: null, neuName: false, pick: false, tagSel: null, deadlineAt: null, fokus: false
   };
@@ -1557,7 +1805,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
       prop: function (k) { return Object.prototype.hasOwnProperty.call(db.props, k) ? db.props[k] : null; },
       setProp: function (k, v) { db.props[k] = String(v); save(); },
       delProp: function (k) { delete db.props[k]; save(); },
-      propKeys: function () { return Object.keys(db.props); }
+      propKeys: function () { return Object.keys(db.props); },
+      feedback: function () { return clone(db.feedback || []); },
+      addFeedback: function (f) { db.feedback = (db.feedback || []).concat(clone(f)); save(); },
+      patchFeedback: function (id, p) { (db.feedback || []).forEach(function (f) { if (f.id === id) Object.keys(p).forEach(function (k) { f[k] = p[k]; }); }); save(); }
     };
     var env = {
       demo: true, google: false,
@@ -1581,6 +1832,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     a = Object.assign({}, a || {});
     a.code = A.code;
     if (A.token) a.token = A.token;
+    if (A.ptoken) a.ptoken = A.ptoken;
     if (MODE === 'gas') {
       return new Promise(function (res, rej) {
         google.script.run.withSuccessHandler(function (r) { try { res(JSON.parse(r)); } catch (e) { rej(e); } }).withFailureHandler(rej).api(m, JSON.stringify(a));
@@ -1605,8 +1857,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
         var code = r && r.code;
         if (code === 'code') { A.needCode = true; A.st = null; closeSheet(); render(); return null; }
         if (code === 'login') { A.token = null; LS.del('jause.token'); closeSheet(); }
+        if (code === 'pin' || code === 'pinda' || code === 'pinneu') { A.pinSchritt = null; if (code === 'pin') closeSheet(); }
+        if (code === 'zuspaet' && SH && SH.abr) closeSheet();
         toast((r && r.error) || 'Unbekannter Fehler.', 'err');
-        if (code === 'zuspaet' || code === 'login' || code === 'name' || code === 'ampel') load(true);
+        if (code === 'zuspaet' || code === 'login' || code === 'name' || code === 'ampel' || code === 'pin' || code === 'pinda' || code === 'pinneu') load(true);
         return null;
       }
       setState(r);
@@ -1637,7 +1891,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
   function setState(r) {
     if (r.token) { A.token = r.token; LS.set('jause.token', r.token); }
     if (A.token && !r.admin) { A.token = null; LS.del('jause.token'); }
-    A.st = r;
+    if (r.ptoken) { A.ptoken = r.ptoken; LS.set('jause.ptoken', r.ptoken); }
+    if (A.ptoken && r.features && r.features.pin && !r.ich) { A.ptoken = null; LS.del('jause.ptoken'); }
+    A.st = r; A.geladen = Date.now();
     A.deadlineAt = r.msBisSchluss != null ? Date.now() + r.msBisSchluss : null;
     if (A.me && !C.finde(r.settings, 'namen', A.me)) { A.me = null; LS.del('jause.me'); }
     syncDrafts();
@@ -1674,6 +1930,25 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
   }
   function meOk() { var p = A.me && A.st ? C.finde(S(), 'namen', A.me) : null; return !!p && !p.aus; }
 
+  /* ---------- PIN, Jausenholer, Kassen (nur mit dem neuen Google-Code) ---------- */
+  function feat(k) { return !!(A.st && A.st.features && A.st.features[k]); }
+  function pinOn() { return feat('pin') && S().pinAktiv !== false; }
+  function hatPin(p) { return ((A.st && A.st.pins) || []).indexOf(p) >= 0; }
+  function kassen() { return feat('holer') ? C.kassenVon(S()) : []; }
+  function istHoler(p) { return !!p && kassen().indexOf(p) >= 0; }
+  function binIch() { return !!A.me && !!A.st && A.st.ich === A.me; }
+  // Bestellen nur mit PIN (Jausenholer brauchen sie immer – sie verwalten eine Kassa)
+  function gesperrt() { return meOk() && !binIch() && (pinOn() || (feat('pin') && istHoler(A.me))); }
+  function vn(p) { return C.vorname(S(), p); }
+  function kassaVon(b) { return C.kassaVon(b, (A.st && A.st.hauptKassa) || ''); }
+  // Alle Kassen: die der Jausenholer und alte, in denen noch etwas offen ist
+  function alleKassen() {
+    var l = kassen().slice(), sb = (A.st && A.st.saldenBei) || {};
+    Object.keys(sb).forEach(function (p) { Object.keys(sb[p]).forEach(function (k) { if (k && l.indexOf(k) < 0 && Math.abs(sb[p][k]) >= 0.005) l.push(k); }); });
+    return l;
+  }
+  function saldoBei(p, k) { var x = ((A.st && A.st.saldenBei) || {})[p] || {}; return C.round2(x[k] || 0); }
+
   /* ---------- Gerüst ---------- */
   function render() {
     renderTop();
@@ -1690,10 +1965,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     else h = ({ bestellen: vBestellen, heute: vHeute, schulden: vSchulden, admin: vAdmin }[A.tab] || vBestellen)();
     if (A.st && MODE !== 'setup' && !A.needCode && !(A.tab === 'admin' && A.st.admin)) h = ampelHTML() + h;
     if (MODE === 'demo' && A.st) h = '<div class="band warn">' + ic('alert') + '<div><b>Noch nicht verbunden:</b> Bestellungen bleiben nur auf diesem Handy und kommen nicht beim Admin an.</div></div>' + h;
+    if (A.st && feat('feedback') && MODE !== 'setup' && !A.needCode) h += '<button class="hilfe-link" data-a="hilfe">' + ic('chat') + 'Hilfe &amp; Feedback</button>';
     $('#main').innerHTML = h;
+    var neuN = A.st && A.st.admin ? (A.st.admin.nachrichten || []).filter(function (n) { return n.status !== 'erledigt'; }).length : 0;
+    var ati = document.querySelector('.tab[data-t="admin"] i'), dot = ati && ati.querySelector('.dot');
+    if (ati && neuN && !dot) { dot = document.createElement('span'); dot.className = 'dot'; ati.appendChild(dot); }
+    else if (ati && !neuN && dot) ati.removeChild(dot);
     renderBar();
     if (SH) drawSheet();
-    if (A.fokus) { var f = $('#neuIn') || $('#nameIn') || $('#codeIn'); if (f) f.focus(); A.fokus = false; }
+    if (A.fokus) { var f = $('#neuIn') || $('#nameIn') || $('#codeIn') || $('#pinIn'); if (f) f.focus(); A.fokus = false; }
   }
   /* ---------- Ampel ---------- */
   function ampelHTML(vorschau) {
@@ -1704,7 +1984,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
       : w === 'nein' ? 'Bestellen ist ' + (heute ? 'heute ' : '') + 'geschlossen.'
       : 'Ob ' + (heute ? 'heute' : 'an dem Tag') + ' bestellt wird, steht noch nicht fest. Auswählen kannst du schon.');
     var inner = '<span class="lights" aria-hidden="true"><i class="l-rot"></i><i class="l-gelb"></i><i class="l-gruen"></i></span>' +
-      '<span class="grow"><b>' + esc(C.ampelTitel(w, st.tag, st.heute)) + '</b><span>' + esc(sub) + (admin ? ' <u>Ändern</u>' : '') + '</span></span>';
+      '<span class="grow"><b>' + esc(C.ampelTitel(w, st.tag, st.heute, st.holer ? C.personName(S(), st.holer) : '')) + '</b><span>' + esc(sub) + (admin ? ' <u>Ändern</u>' : '') + '</span></span>';
     return admin ? '<button class="ampel a-' + w + '" data-a="ampel-admin" role="status">' + inner + '</button>'
       : '<div class="ampel a-' + w + '" role="status">' + inner + '</div>';
   }
@@ -1725,7 +2005,17 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
       '<div class="aw">' + [['ja', 'Wird bestellt'], ['offen', 'Noch offen'], ['nein', 'Wird nicht bestellt']].map(function (x) {
         var on = st.ampel === x[0];
         return '<button class="a-' + x[0] + (on ? ' on' : '') + '" data-a="ampel" data-v="' + x[0] + '" aria-pressed="' + on + '"><i></i>' + x[1] + '</button>';
-      }).join('') + '</div></article>';
+      }).join('') + '</div>' + werHoltAdmin() + '</article>';
+  }
+  // Admin: wer holt die Jause? (setzt die Ampel auf Grün mit Namen)
+  function werHoltAdmin() {
+    var st = A.st, ks = kassen();
+    if (!feat('holer')) return '';
+    if (!ks.length) return '<p class="hint" style="margin:0">Tipp: Unter Einstellungen → „Jausenholer“ festlegen, wer holen geht. Dann steht oben in der Ampel, wer die Jause holt.</p>';
+    return '<div><p class="lbl" style="margin-top:0">Wer holt die Jause?</p><div class="chips">' + ks.map(function (p) {
+      var on = st.holer === p;
+      return '<button class="chip' + (on ? ' on' : '') + '" data-a="holen" data-p="' + esc(p) + '" aria-pressed="' + on + '">' + av(p, true) + '<span>' + esc(C.kurzName(S(), p)) + '</span></button>';
+    }).join('') + '<button class="chip none' + (st.holer ? '' : ' on') + '" data-a="holen" data-p="" aria-pressed="' + !st.holer + '">' + ic('none') + '<span>Niemand</span></button></div></div>';
   }
   function renderTop() {
     var s = S(), el = $('#clock');
@@ -1780,6 +2070,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     var st = A.st, s = S(), E = A.ed.me, tag = E.date, saved = orderVon(tag, A.me), h = '';
     var fuer = tag === st.heute ? 'Für heute' : 'Für ' + tagLang(tag);
     h += '<section class="hello">' + av(A.me) + '<div class="grow"><h1>Servus, ' + esc(C.vorname(s, A.me)) + '!</h1><p>' + fuer + '</p></div><button class="link" data-a="wer">Nicht du?</button></section>';
+    if (gesperrt()) return h + pinKarte();
+    h += holerKarte();
     if (!st.heuteOffen && C.istBestelltag(s, st.heute) && tag !== st.heute) {
       var hh = orderVon(st.heute, A.me);
       h += '<div class="band info">' + ic('clock') + '<div>Heute war um ' + C.uhr(s.bestellschluss) + ' Bestellschluss' +
@@ -1795,6 +2087,28 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
       if (txt) h += '<button class="again" data-a="wieder">' + ic('again') + '<div><b>Wie letztes Mal</b><small>' + esc(txt) + '</small></div></button>';
     }
     return h + editorHTML('me');
+  }
+  function pinKarte() {
+    var p = A.me, neu = !hatPin(p), sch = neu && A.pinSchritt && A.pinSchritt.p === p ? A.pinSchritt : null, h = '';
+    h += '<article class="card pin"><h2>' + ic('lock') + (neu ? (sch ? 'Nochmal zur Kontrolle' : 'Schütze deinen Namen') : 'Deine PIN, bitte') + '</h2>';
+    h += '<p class="sub" style="margin:0">' + (neu
+      ? (sch ? 'Tipp dieselbe PIN noch einmal ein.' : 'Leg eine 4-stellige PIN fest. Dann kann nur noch du als ' + esc(vn(p)) + ' bestellen' + (istHoler(p) ? ' und deine Kassa verwalten' : '') + '. Dieses Handy merkt sich das.')
+      : 'Für ' + esc(C.personName(S(), p)) + ' gibt es eine PIN. Einmal eingeben – dann merkt sich dieses Handy, dass du es bist.') + '</p>';
+    h += '<form data-f="pin"><input id="pinIn" class="pinf" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="PIN mit 4 Ziffern" placeholder="····">' +
+      '<button class="btn ks">' + (neu ? (sch ? 'Festlegen' : 'Weiter') : 'Los') + '</button></form>';
+    if (sch) h += '<button class="link" data-a="pin-zurueck" style="align-self:flex-start;padding:2px 0">Andere PIN wählen</button>';
+    h += '<p class="hint" style="margin:0">' + (neu ? 'Merk sie dir gut. ' : '') + 'PIN vergessen? Der Admin kann sie löschen – dann legst du eine neue fest.' +
+      (A.st.admin ? ' Als Admin bestellst du für andere unter Admin → „Für jemanden bestellen“.' : '') + '</p>';
+    return h + '</article>';
+  }
+  function holerKarte() {
+    var st = A.st, p = A.me;
+    if (!istHoler(p) || !binIch()) return '';
+    var wann = st.tag === st.heute ? 'heute' : 'am ' + C.WT[C.wochentag(st.tag)];
+    if (st.holer === p) return '<div class="band ok">' + ic('cart') + '<div><b>Du holst ' + wann + ' die Jause.</b> Alle sehen das oben in der Ampel. <button data-a="holen-nein">Doch nicht</button></div></div>';
+    if (st.holer || st.ampel === 'nein') return '';
+    return '<article class="card holer">' + ic('cart') + '<div class="grow"><b>Gehst du ' + wann + ' Jause holen?</b><small>Dann steht oben für alle: „' + esc(C.ampelTitel('ja', st.tag, st.heute, C.personName(S(), p))) + '“</small></div>' +
+      '<button class="btn ks" data-a="holen-ich">Ich gehe</button></article>';
   }
   var BSP = { belag: 'z. B. Speck', kaese: 'z. B. Emmentaler', gemuese: 'z. B. Radieschen', saucen: 'z. B. Cocktailsauce', getraenke: 'z. B. Almdudler', backbox: 'z. B. Mohnflesserl' };
   function chips(k, feld, gruppe, sel, i, keins) {
@@ -1841,7 +2155,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
   }
   function renderBar() {
     var bar = $('#bar');
-    if (A.tab !== 'bestellen' || !A.st || !meOk() || A.pick || A.needCode) { bar.hidden = true; document.body.classList.remove('has-bar'); return; }
+    if (A.tab !== 'bestellen' || !A.st || !meOk() || A.pick || A.needCode || gesperrt()) { bar.hidden = true; document.body.classList.remove('has-bar'); return; }
     var s = S(), E = A.ed.me, o = C.normBestellung(s, E.d, false), saved = orderVon(E.date, A.me), dirty = isDirty('me');
     var n = C.stueck(o), ex = o.g.length + o.bb.length, leerO = !o.items.length && !ex;
     var titel = n ? n + (n === 1 ? ' Jause' : ' Jausen') : (ex ? 'Nur Extras' : 'Noch nichts gewählt');
@@ -1910,10 +2224,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     return '<span class="amt zero"><small>&nbsp;</small>ausgeglichen</span>';
   }
   function vSchulden() {
-    var st = A.st, s = S(), sal = st.salden || {}, ids = {}, zahl = {};
-    C.aktiv(s, 'namen').forEach(function (p) { ids[p.id] = 1; });
+    var st = A.st, s = S(), ks = alleKassen(), sel = ks.indexOf(A.kassaSel) >= 0 ? A.kassaSel : 'alle', sal = {}, ids = {}, zahl = {};
+    if (sel === 'alle') sal = st.salden || {};
+    else Object.keys(st.saldenBei || {}).forEach(function (p) { sal[p] = saldoBei(p, sel); });
+    C.aktiv(s, 'namen').forEach(function (p) { if (p.id !== sel) ids[p.id] = 1; });
     Object.keys(sal).forEach(function (id) { if (Math.abs(sal[id]) >= 0.005) ids[id] = 1; });
-    (st.buchungen || []).forEach(function (b) { zahl[b.person] = (zahl[b.person] || 0) + 1; });
+    (st.buchungen || []).forEach(function (b) { if (sel === 'alle' || kassaVon(b) === sel) zahl[b.person] = (zahl[b.person] || 0) + 1; });
     var rows = Object.keys(ids).map(function (id) { return { id: id, v: C.round2(sal[id] || 0) }; });
     var rang = function (v) { return v < -0.004 ? 0 : (v > 0.004 ? 1 : 2); };
     rows.sort(function (a, b) {
@@ -1924,25 +2240,74 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     });
     var offen = 0, gut = 0;
     rows.forEach(function (r) { if (r.v < 0) offen -= r.v; else gut += r.v; });
-    var h = '<section class="hello"><div class="grow"><h1>Schuldenliste</h1><p>Was jeder bei der Jausenkassa offen hat.</p></div></section>';
-    h += '<div class="kassa"><div class="stat neg"><span>Offen gesamt</span><b>' + C.euro(offen) + '</b></div><div class="stat pos"><span>Guthaben gesamt</span><b>' + C.euro(gut) + '</b></div></div>';
+    var h = '<section class="hello"><div class="grow"><h1>Schuldenliste</h1><p>' + (ks.length ? 'Du zahlst bei dem, der die Jause geholt hat.' : 'Was jeder bei der Jausenkassa offen hat.') + '</p></div></section>';
+    h += kassaKarte() + meineSchulden(ks);
+    if (ks.length) {
+      h += '<div class="seg" role="tablist" style="flex-wrap:wrap">' + ['alle'].concat(ks).map(function (k) {
+        var on = k === sel;
+        return '<button role="tab" data-a="kassa-sel" data-k="' + esc(k) + '" class="' + (on ? 'on' : '') + '" aria-selected="' + on + '">' + (k === 'alle' ? 'Alle' : 'bei ' + esc(vn(k))) + '</button>';
+      }).join('') + '</div>';
+    }
+    h += '<div class="kassa"><div class="stat neg"><span>' + (sel === 'alle' ? 'Offen gesamt' : 'Offen bei ' + esc(vn(sel))) + '</span><b>' + C.euro(offen) + '</b></div><div class="stat pos"><span>Guthaben' + (sel === 'alle' ? ' gesamt' : '') + '</span><b>' + C.euro(gut) + '</b></div></div>';
     h += '<article class="card" style="padding-top:6px;padding-bottom:6px">' + rows.map(function (r) {
-      var n = zahl[r.id] || 0;
-      return '<button class="sl" data-a="verlauf" data-p="' + esc(r.id) + '">' + av(r.id) + '<div class="grow"><b>' + esc(C.personName(s, r.id)) + (r.id === A.me ? '<span class="tag">du</span>' : '') + '</b><small>' + (n ? n + (n === 1 ? ' Buchung' : ' Buchungen') : 'noch nichts gebucht') + '</small></div>' + amt(r.v) + '</button>';
+      var n = zahl[r.id] || 0, klein = n ? n + (n === 1 ? ' Buchung' : ' Buchungen') : 'noch nichts gebucht';
+      if (sel === 'alle' && ks.length > 1) {
+        var teile = ks.filter(function (k) { return Math.abs(saldoBei(r.id, k)) >= 0.005; }).map(function (k) { return 'bei ' + vn(k) + ' ' + C.euro(saldoBei(r.id, k), true); });
+        if (teile.length) klein = teile.join(' · ');
+      }
+      return '<button class="sl" data-a="verlauf" data-p="' + esc(r.id) + '">' + av(r.id) + '<div class="grow"><b>' + esc(C.personName(s, r.id)) + (r.id === A.me ? '<span class="tag">du</span>' : '') + '</b><small>' + esc(klein) + '</small></div>' + amt(r.v) + '</button>';
     }).join('') + '</article>';
-    h += '<p class="hint" style="display:flex;gap:8px;align-items:center">' + ic('lock') + 'Eintragen kann nur der Admin.</p>';
+    h += '<p class="hint" style="display:flex;gap:8px;align-items:center">' + ic('lock') + (kassen().length ? 'Eintragen können der Admin und die Jausenholer (jeder in seiner Kassa).' : 'Eintragen kann nur der Admin.') + '</p>';
     return h;
+  }
+  // Bei wem habe ich was offen? (nur wenn es mehrere Kassen gibt)
+  function meineSchulden(ks) {
+    if (!meOk() || ks.length < 2) return '';
+    var l = ks.filter(function (k) { return k !== A.me; });
+    if (!l.length) return '';
+    return '<article class="card"><h2>Deine Schulden</h2><div style="margin-top:6px">' + l.map(function (k) {
+      return '<div class="od"><span class="grow">bei <b>' + esc(C.personName(S(), k)) + '</b></span>' + amt(saldoBei(A.me, k)) + '</div>';
+    }).join('') + '</div></article>';
+  }
+  // Für Jausenholer: die eigene Kassa verwalten
+  function kassaKarte() {
+    var k = A.st.kassa;
+    if (!k) {
+      if (feat('pin') && istHoler(A.me) && !binIch()) return '<div class="band info">' + ic('lock') + '<div>Deine Kassa siehst du, sobald du unter „Bestellen“ deine PIN eingegeben hast. <button data-a="tab" data-t="bestellen">Zur PIN</button></div></div>';
+      return '';
+    }
+    var offen = 0, n = 0;
+    Object.keys(A.st.saldenBei || {}).forEach(function (p) { if (p === k.bei) return; var v = saldoBei(p, k.bei); if (v < -0.004) { offen -= v; n++; } });
+    var h = '<article class="card ad"><h2>' + ic('cash') + 'Deine Kassa</h2><p class="sub" style="margin:0">' +
+      (n ? (n === 1 ? '1 Person schuldet' : n + ' Personen schulden') + ' dir zusammen <b>' + C.euro(C.round2(offen)) + '</b>.' : 'Gerade schuldet dir niemand etwas.') + '</p>';
+    if (k.offeneTage.length) {
+      h += '<div>' + k.offeneTage.map(function (t) { return '<div class="od"><b>' + esc(C.datumKurz(t.date)) + '</b><span class="grow">' + jausen(stueckSumme(t.orders)) + ' · ' + t.orders.length + (t.orders.length === 1 ? ' Person' : ' Personen') + ' · du hast geholt</span></div>'; }).join('') + '</div>' +
+        '<button class="btn ks wide" data-a="abrechnen" data-q="kassa">' + ic('calc') + 'Rechnung eintragen & aufteilen</button>';
+    }
+    h += '<div class="btns"><button class="btn" data-a="buchen" data-art="zahlung" data-q="kassa">' + ic('plus') + 'Zahlung erhalten</button><button class="btn" data-a="buchen" data-art="schuld" data-q="kassa">' + ic('euro') + 'Schuld eintragen</button></div>';
+    var ab = (k.abrechnungen || []).filter(function (r) { return r.status !== 'storniert'; }).slice(0, 3);
+    if (ab.length) {
+      h += '<div>' + ab.map(function (r) {
+        return '<div class="od"><span class="grow"><b>' + esc(C.tageText(r.tage)) + '</b><br><span class="hint">' + esc(C.euro(r.summe)) + ' · ' + (r.zeilen || []).length + ' Personen</span></span><button class="link" data-a="abr-zurueck" data-id="' + esc(r.id) + '">rückgängig</button></div>';
+      }).join('') + '</div>';
+    }
+    return h + '</article>';
   }
   function verlaufBody() {
     var st = A.st, p = SH.state.p, l = (st.buchungen || []).filter(function (b) { return b.person === p; }).reverse();
     var storniert = {};
     (st.buchungen || []).forEach(function (b) { if (b.art === 'storno' && b.ref) storniert[b.ref] = 1; });
-    var v = C.round2((st.salden || {})[p] || 0);
-    var h = '<div class="total ' + (v < -0.004 ? 'warn' : (v > 0.004 ? 'ok' : '')) + '"><span>Stand jetzt</span><span>' + esc(saldoWort(v)) + '</span></div>';
+    var v = C.round2((st.salden || {})[p] || 0), ks = alleKassen();
+    var h = '<div class="total ' + (v < -0.004 ? 'warn' : (v > 0.004 ? 'ok' : '')) + '"><span>Stand jetzt' + (ks.length > 1 ? ' (alle Kassen)' : '') + '</span><span>' + esc(saldoWort(v)) + '</span></div>';
+    if (ks.length > 1) {
+      h += '<div>' + ks.filter(function (k) { return k !== p; }).map(function (k) {
+        return '<div class="od"><span class="grow">bei <b>' + esc(C.personName(S(), k)) + '</b></span>' + amt(saldoBei(p, k)) + '</div>';
+      }).join('') + '</div>';
+    }
     if (!l.length) return h + '<p class="hint">Noch keine Buchungen.</p>';
     return h + '<div>' + l.map(function (b) {
-      var kann = st.admin && b.art !== 'storno' && !storniert[b.id];
-      return '<div class="vl' + (storniert[b.id] ? ' storno' : '') + '"><span class="d">' + esc(C.datumKurz(b.date)) + ' · ' + esc({ rechnung: 'Rechnung', zahlung: 'Zahlung', schuld: 'Buchung', storno: 'Storno' }[b.art] || b.art) + '</span>' +
+      var kann = b.art !== 'storno' && !storniert[b.id] && (st.admin || (st.kassa && kassaVon(b) === st.kassa.bei));
+      return '<div class="vl' + (storniert[b.id] ? ' storno' : '') + '"><span class="d">' + esc(C.datumKurz(b.date)) + ' · ' + esc({ rechnung: 'Rechnung', zahlung: 'Zahlung', schuld: 'Buchung', storno: 'Storno' }[b.art] || b.art) + (ks.length ? ' · bei ' + esc(vn(kassaVon(b))) : '') + '</span>' +
         '<span class="b ' + (b.betrag < 0 ? 'neg' : 'pos') + '">' + C.euro(b.betrag, true) + '</span><span class="t">' + esc(b.text) + '</span>' +
         (kann ? '<button data-a="storno" data-id="' + esc(b.id) + '">stornieren</button>' : '') + '</div>';
     }).join('') + '</div>';
@@ -1971,6 +2336,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     h += '<section class="hello"><div class="grow"><h1>Admin</h1><p>Mail, Abrechnung und Kassa.</p></div><button class="link" data-a="logout">Abmelden</button></section>';
     h += altCodeHinweis();
     h += ampelKarte();
+    var nNeu = (ad.nachrichten || []).filter(function (n) { return n.status !== 'erledigt'; }).length;
+    if (feat('feedback') && nNeu) h += nachrichtenKarte();
     var e = ad.entwuerfe[mt], stat;
     if (st.google) stat = !e || e === 'keine' || e === 'weg' ? '<span class="status">' + ic('info') + 'Noch kein Gmail-Entwurf – du erstellst ihn unter „Mail ansehen“</span>'
       : (ad.entwurfAktuell || {})[mt] === false ? '<span class="status warn">' + ic('alert') + 'Seit dem Gmail-Entwurf hat sich etwas geändert – unter „Mail ansehen“ neu erstellen</span>'
@@ -1983,7 +2350,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
       '<button class="btn wide" data-a="fuer">' + ic('edit') + 'Für jemanden bestellen / ändern</button></article>';
     var off = ad.offeneTage;
     h += '<article class="card ad"><h2>' + ic('calc') + 'Rechnung verbuchen</h2>' + (off.length
-      ? '<div>' + off.map(function (t) { return '<div class="od"><b>' + esc(C.datumKurz(t.date)) + '</b><span class="grow">' + stueckSumme(t.orders) + ' Jausen · ' + t.orders.length + ' Personen</span></div>'; }).join('') + '</div><button class="btn ks wide" data-a="abrechnen">' + ic('calc') + 'Rechnung eintragen & aufteilen</button>'
+      ? '<div>' + off.map(function (t) { return '<div class="od"><b>' + esc(C.datumKurz(t.date)) + '</b><span class="grow">' + jausen(stueckSumme(t.orders)) + ' · ' + t.orders.length + (t.orders.length === 1 ? ' Person' : ' Personen') + (t.holer && feat('holer') ? ' · ' + esc(vn(t.holer)) + ' hat geholt' : '') + '</span></div>'; }).join('') + '</div><button class="btn ks wide" data-a="abrechnen">' + ic('calc') + 'Rechnung eintragen & aufteilen</button>'
       : '<p class="sub" style="margin:0">Alles abgerechnet – keine offenen Tage.</p>') + '</article>';
     h += '<article class="card ad"><h2>' + ic('cash') + 'Kassa</h2><p class="sub" style="margin:0">Geld bekommen, oder etwas extra verrechnen (z. B. ' + esc(s.extraLaden) + ').</p>' +
       '<div class="btns"><button class="btn" data-a="buchen" data-art="zahlung">' + ic('plus') + 'Zahlung erhalten</button><button class="btn" data-a="buchen" data-art="schuld">' + ic('euro') + 'Schuld eintragen</button></div></article>';
@@ -1995,23 +2362,39 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     if (ad.abrechnungen.length) {
       h += '<article class="card ad"><h2>' + ic('bon') + 'Letzte Abrechnungen</h2><div>' + ad.abrechnungen.slice(0, 8).map(function (r) {
         var weg = r.status === 'storniert';
-        return '<div class="od"><span class="grow"><b>' + esc(C.tageText(r.tage)) + '</b><br><span class="hint">' + esc(C.euro(r.summe)) + ' · ' + (r.zeilen || []).length + ' Personen' + (r.notiz ? ' · ' + esc(r.notiz) : '') + (weg ? ' · rückgängig gemacht' : '') + '</span></span>' +
+        return '<div class="od"><span class="grow"><b>' + esc(C.tageText(r.tage)) + '</b><br><span class="hint">' + esc(C.euro(r.summe)) + ' · ' + (r.zeilen || []).length + ' Personen' + (feat('holer') && kassen().length ? ' · bei ' + esc(vn(kassaVon(r))) : '') + (r.notiz ? ' · ' + esc(r.notiz) : '') + (weg ? ' · rückgängig gemacht' : '') + '</span></span>' +
           (weg ? '' : '<button class="link" data-a="abr-zurueck" data-id="' + esc(r.id) + '">rückgängig</button>') + '</div>';
       }).join('') + '</div></article>';
     }
+    if (feat('feedback') && !nNeu) h += nachrichtenKarte();
     var tage = s.bestelltage.map(function (x) { return C.WK[x]; }).join(', ');
     var menu = [
       ['mail', 'Mail & ' + s.lieferant, ad.empfaenger || 'Adresse fehlt noch'],
       ['zeiten', 'Zeiten & Tage', (s.abholung ? 'Abholung ' + C.uhr(s.abholung) + ' · ' : '') + tage],
       ['sortiment', 'Brot, Belag & Preise', 'Auswahl und Preise für die Abrechnung'],
       ['namen', 'Namen', C.aktiv(s, 'namen').length + ' Personen'],
+      feat('holer') ? ['holer', 'Jausenholer', kassen().length ? kassen().map(function (p) { return C.kurzName(s, p); }).join(', ') : 'noch niemand – eine gemeinsame Kassa'] : null,
+      feat('pin') ? ['pins', 'Persönliche PIN', s.pinAktiv === false ? 'aus' : (st.pins || []).length + ' von ' + C.aktiv(s, 'namen').length + ' haben eine PIN'] : null,
       ['code', 'Gruppen-Code', ad.zugangscode ? 'Code: ' + ad.zugangscode : 'aus – jeder mit Link kommt rein'],
       ['pass', 'Admin-Passwort', 'ändern']
     ];
-    h += '<article class="card ad"><h2>' + ic('gear') + 'Einstellungen</h2><div class="menu">' + menu.map(function (x) {
+    h += '<article class="card ad"><h2>' + ic('gear') + 'Einstellungen</h2><div class="menu">' + menu.filter(Boolean).map(function (x) {
       return '<button data-a="set" data-s="' + x[0] + '"><span class="grow">' + esc(x[1]) + '<small>' + esc(x[2]) + '</small></span><svg class="ic chev" aria-hidden="true"><use href="#i-right"/></svg></button>';
     }).join('') + '</div></article>';
     return h;
+  }
+
+  function nachrichtenKarte() {
+    var l = A.st.admin.nachrichten || [], neu = l.filter(function (n) { return n.status !== 'erledigt'; }), zeig = A.alleNachrichten ? l : neu;
+    var h = '<article class="card ad"><h2>' + ic('chat') + 'Nachrichten' + (neu.length ? ' <span class="pill">' + neu.length + ' neu</span>' : '') + '</h2>';
+    if (!l.length) return h + '<p class="sub" style="margin:0">Noch keine Nachrichten. Über „Hilfe & Feedback“ ganz unten in der App kann jeder dir schreiben.</p></article>';
+    h += zeig.length ? '<div>' + zeig.slice(0, 25).map(function (n) {
+      var fertig = n.status === 'erledigt', ts = String(n.ts || '');
+      return '<div class="msg' + (fertig ? '' : ' neu') + '"><div class="d">' + esc(n.name || 'ohne Namen') + ' · ' + esc((C.istDatum(ts.slice(0, 10)) ? C.datumKurz(ts.slice(0, 10)) + ' ' : '') + ts.slice(11, 16)) +
+        '<button class="link" data-a="fb-status" data-id="' + esc(n.id) + '" data-v="' + (fertig ? 'neu' : 'erledigt') + '">' + (fertig ? 'wieder offen' : 'erledigt') + '</button></div><p>' + esc(n.text) + '</p></div>';
+    }).join('') + '</div>' : '<p class="sub" style="margin:0">Alles erledigt.</p>';
+    if (l.length > neu.length) h += '<button class="link" data-a="fb-alle" style="align-self:flex-start;padding:2px 0">' + (A.alleNachrichten ? 'Nur offene zeigen' : 'Auch erledigte zeigen (' + (l.length - neu.length) + ')') + '</button>';
+    return h + '</article>';
   }
 
   /* ---------- Sheets & Dialoge ---------- */
@@ -2129,7 +2512,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
   }
 
   /* Abrechnen */
-  function abrOrders() { var st = SH.state, l = []; A.st.admin.offeneTage.forEach(function (t) { if (st.sel[t.date]) l = l.concat(t.orders); }); return l; }
+  function abrTage() { return SH.state.q === 'kassa' ? (A.st.kassa ? A.st.kassa.offeneTage : []) : (A.st.admin ? A.st.admin.offeneTage : []); }
+  function abrOrders() { var st = SH.state, l = []; abrTage().forEach(function (t) { if (st.sel[t.date]) l = l.concat(t.orders); }); return l; }
+  // In welche Kassa? Holer: die eigene. Admin: wer an den gewählten Tagen geholt hat (sonst die Hauptkassa).
+  function abrBei() {
+    var st = SH.state, ks = kassen();
+    if (st.q === 'kassa') { st.bei = A.st.kassa ? A.st.kassa.bei : ''; return; }
+    if (!ks.length) { st.bei = ''; return; }
+    if (st.beiGewaehlt && ks.indexOf(st.bei) >= 0) return;
+    var hs = [];
+    abrTage().forEach(function (t) { if (st.sel[t.date] && hs.indexOf(t.holer || '') < 0) hs.push(t.holer || ''); });
+    st.bei = hs.length === 1 && ks.indexOf(hs[0]) >= 0 ? hs[0] : (ks.indexOf(A.st.hauptKassa) >= 0 ? A.st.hauptKassa : ks[0]);
+  }
   function abrNeu(mitRechnung) {
     var st = SH.state, R = C.zahl(st.rechnung);
     st.v = C.abrechnungsVorschlag(S(), abrOrders(), mitRechnung && R > 0 ? R : 0);
@@ -2148,16 +2542,22 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     return '<div class="total ' + cls + '"><span>Summe ' + C.euro(sum) + '</span><span>' + rechts + '</span></div>';
   }
   function abrBody() {
-    var st = SH.state, s = S(), off = A.st.admin.offeneTage, h = '';
+    var st = SH.state, s = S(), off = abrTage(), ks = kassen(), h = '';
     h += '<div><p class="lbl" style="margin-top:0">Welche Tage sind auf der Rechnung?</p>' + off.map(function (t) {
-      return '<button class="chk' + (st.sel[t.date] ? ' on' : '') + '" data-a="abr-tag" data-d="' + t.date + '" aria-pressed="' + !!st.sel[t.date] + '"><i>' + ic('check') + '</i><span class="grow">' + esc(tagLang(t.date)) + '</span><span class="hint">' + stueckSumme(t.orders) + ' Jausen</span></button>';
+      return '<button class="chk' + (st.sel[t.date] ? ' on' : '') + '" data-a="abr-tag" data-d="' + t.date + '" aria-pressed="' + !!st.sel[t.date] + '"><i>' + ic('check') + '</i><span class="grow">' + esc(tagLang(t.date)) + (t.holer && ks.length ? '<br><span class="hint">' + esc(vn(t.holer)) + ' hat geholt</span>' : '') + '</span><span class="hint">' + jausen(stueckSumme(t.orders)) + '</span></button>';
     }).join('') + '</div>';
+    if (st.q !== 'kassa' && ks.length) {
+      h += '<div><p class="lbl" style="margin-top:0">Wer hat bezahlt? <small>dort landen die Schulden</small></p><div class="seg" style="flex-wrap:wrap">' + ks.map(function (k) {
+        var on = st.bei === k;
+        return '<button data-a="abr-kassa" data-k="' + esc(k) + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + esc(C.kurzName(s, k)) + '</button>';
+      }).join('') + '</div></div>';
+    }
     if (!st.v || !st.v.zeilen.length) return h + '<div class="band info">' + ic('info') + '<div>Bitte mindestens einen Tag wählen.</div></div>';
     h += '<label class="f">Betrag laut Rechnung / Kassabon von ' + esc(s.lieferant) + '<span class="money"><input id="abrR" inputmode="decimal" data-in="abr-r" value="' + esc(st.rechnung) + '" placeholder="0,00"></span>' +
       '<small>Betrag eintippen und „Aufteilen“ – die App verteilt ihn ' + (st.v.nachPreis ? 'nach deinen Preisen.' : 'gleichmäßig pro Jause (es sind keine Preise eingetragen).') + '</small></label>';
     h += '<button class="btn dark" data-a="abr-teilen">' + ic('calc') + 'Aufteilen</button>';
     h += '<div>' + st.v.zeilen.map(function (z) {
-      return '<div class="ab"><b>' + esc(C.personName(s, z.person)) + '</b><span class="money"><input inputmode="decimal" data-in="abr-b" data-p="' + esc(z.person) + '" value="' + esc(st.betr[z.person] || '') + '" placeholder="0,00" aria-label="Betrag für ' + esc(C.personName(s, z.person)) + '"></span>' +
+      return '<div class="ab"><b>' + esc(C.personName(s, z.person)) + (st.bei && z.person === st.bei ? '<span class="tag">zahlt selbst – keine Schulden</span>' : '') + '</b><span class="money"><input inputmode="decimal" data-in="abr-b" data-p="' + esc(z.person) + '" value="' + esc(st.betr[z.person] || '') + '" placeholder="0,00" aria-label="Betrag für ' + esc(C.personName(s, z.person)) + '"></span>' +
         '<p>' + esc(z.texte.join(' · ') || 'nur Extras') + (z.extras.length ? ' · Extra: ' + esc(z.extras.join(', ')) : '') + '</p></div>';
     }).join('') + '</div>';
     h += '<div id="abrSum">' + abrSumme() + '</div>';
@@ -2167,16 +2567,23 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
   }
 
   /* Kassa */
+  function buchSaldo(p) { var st = SH.state; return st.bei ? saldoBei(p, st.bei) : C.round2((A.st.salden || {})[p] || 0); }
   function buchVorschau() {
     var st = SH.state; if (!st.p) return '';
-    var alt = C.round2((A.st.salden || {})[st.p] || 0), b = C.zahl(st.betrag), neu = isNaN(b) || b <= 0 ? alt : C.round2(alt + (st.art === 'zahlung' ? b : -b));
+    var alt = buchSaldo(st.p), b = C.zahl(st.betrag), neu = isNaN(b) || b <= 0 ? alt : C.round2(alt + (st.art === 'zahlung' ? b : -b));
     return '<div class="total ' + (neu < -0.004 ? 'warn' : (neu > 0.004 ? 'ok' : '')) + '"><span>Jetzt: ' + esc(saldoWort(alt)) + '</span><span>Danach: ' + esc(saldoWort(neu)) + '</span></div>';
   }
   function buchBody() {
-    var st = SH.state, s = S(), sal = A.st.salden || {};
+    var st = SH.state, s = S(), ks = kassen();
     var h = '<div class="seg"><button data-a="buch-art" data-v="zahlung" class="' + (st.art === 'zahlung' ? 'on' : '') + '">Zahlung erhalten<small>Geld bekommen</small></button><button data-a="buch-art" data-v="schuld" class="' + (st.art === 'schuld' ? 'on' : '') + '">Schuld eintragen<small>z. B. ' + esc(s.extraLaden) + '</small></button></div>';
-    h += '<div><p class="lbl" style="margin-top:0">Wer?</p><div class="pgrid">' + sortNamen(s).map(function (p) {
-      return '<button class="nm' + (st.p === p.id ? ' on' : '') + '" data-a="buch-p" data-p="' + esc(p.id) + '">' + av(p.id, true) + '<span><b>' + esc(C.kurzName(s, p.id)) + '</b><small>' + esc(saldoWort(C.round2(sal[p.id] || 0))) + '</small></span></button>';
+    if (st.q !== 'kassa' && ks.length) {
+      h += '<div><p class="lbl" style="margin-top:0">Welche Kassa?</p><div class="seg" style="flex-wrap:wrap">' + ks.map(function (k) {
+        var on = st.bei === k;
+        return '<button data-a="buch-kassa" data-k="' + esc(k) + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">bei ' + esc(vn(k)) + '</button>';
+      }).join('') + '</div></div>';
+    }
+    h += '<div><p class="lbl" style="margin-top:0">Wer?</p><div class="pgrid">' + sortNamen(s).filter(function (p) { return p.id !== st.bei; }).map(function (p) {
+      return '<button class="nm' + (st.p === p.id ? ' on' : '') + '" data-a="buch-p" data-p="' + esc(p.id) + '">' + av(p.id, true) + '<span><b>' + esc(C.kurzName(s, p.id)) + '</b><small>' + esc(saldoWort(buchSaldo(p.id))) + '</small></span></button>';
     }).join('') + '</div></div>';
     h += '<label class="f">Betrag<span class="money"><input id="buchB" inputmode="decimal" data-in="buch-b" value="' + esc(st.betrag) + '" placeholder="0,00"></span></label>';
     h += '<label class="f">Text <small>optional</small><input data-in="buch-t" maxlength="80" value="' + esc(st.text) + '" placeholder="' + (st.art === 'zahlung' ? 'Bar bezahlt' : esc(s.extraLaden) + ': Croissant') + '"></label>';
@@ -2224,6 +2631,26 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
       h += '<button class="btn" data-a="code-neu">' + ic('refresh') + 'Neuen Code würfeln</button><div class="band warn">' + ic('alert') + '<div>Wenn du den Code änderst, geht der alte Link nicht mehr. Danach den neuen Link in die Gruppe schicken.</div></div>';
     } else if (st.s === 'pass') {
       h += '<label class="f">Neues Admin-Passwort<input type="password" data-in="set-f" data-key="neu" autocomplete="new-password"></label><label class="f">Nochmal<input type="password" data-in="set-f" data-key="neu2" autocomplete="new-password"></label>';
+    } else if (st.s === 'holer') {
+      h += '<p class="hint" style="margin:0">Wer angehakt ist, kann auf „Bestellen“ sagen: „Ich gehe holen“. Dann steht oben in der Ampel z. B. „Paul geht heute Jausen holen“ – und die Jause von dem Tag kommt in Pauls Kassa: Die anderen schulden dann Paul. Seine eigene Jause zahlt jeder Holer selbst.</p>';
+      h += '<div>' + sortNamen(S()).map(function (p) {
+        var on = v.holer.indexOf(p.id) >= 0;
+        return '<button class="chk' + (on ? ' on' : '') + '" data-a="hol-tog" data-p="' + esc(p.id) + '" aria-pressed="' + on + '"><i>' + ic('check') + '</i><span class="grow">' + esc(p.name) + '</span></button>';
+      }).join('') + '</div>';
+      if (v.holer.length) {
+        h += '<div><p class="lbl" style="margin-top:0">Die Schulden von früher gehören zu</p><div class="seg" style="flex-wrap:wrap">' + v.holer.map(function (p) {
+          var on = v.hauptKassa === p;
+          return '<button data-a="hol-haupt" data-p="' + esc(p) + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + esc(C.kurzName(S(), p)) + '</button>';
+        }).join('') + '</div><p class="hint" style="margin-top:8px">Alles, was vor den Jausenholern gebucht wurde, zählt zu dieser Kassa.</p></div>';
+      } else h += '<p class="hint">Niemand angehakt = eine gemeinsame Kassa wie bisher, nur der Admin bucht.</p>';
+    } else if (st.s === 'pins') {
+      h += schalter('pinAktiv', 'Jeder schützt seinen Namen mit einer 4-stelligen PIN', v.pinAktiv);
+      h += '<p class="hint" style="margin:0">Wer seinen Namen zum ersten Mal antippt, legt die PIN fest. Jausenholer brauchen immer eine PIN. Hat jemand sie vergessen: hier löschen – beim nächsten Mal legt die Person eine neue fest.</p>';
+      var mit = sortNamen(S()).filter(function (p) { return hatPin(p.id); }), ohne = sortNamen(S()).filter(function (p) { return !hatPin(p.id); });
+      h += '<div>' + (mit.length ? mit.map(function (p) {
+        return '<div class="od"><span class="grow"><b>' + esc(p.name) + '</b></span><button class="link" data-a="pin-reset" data-p="' + esc(p.id) + '">PIN löschen</button></div>';
+      }).join('') : '<p class="hint">Noch niemand hat eine PIN.</p>') + '</div>';
+      if (ohne.length) h += '<p class="hint">Noch ohne PIN: ' + esc(ohne.map(function (p) { return C.kurzName(S(), p.id); }).join(', ')) + '</p>';
     } else if (st.s === 'demo') {
       var u = DEMO.getUhr();
       h += '<p>Nur in der Vorschau: Uhrzeit vorstellen, um Bestellschluss und Mail zu testen.</p><div class="seg" style="flex-wrap:wrap">' + [['', 'Echte Zeit'], ['06:30', '6:30'], ['07:40', '7:40'], ['07:50', '7:50'], ['10:00', '10:00']].map(function (x) {
@@ -2233,16 +2660,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     return h;
   }
   function setFoot() { return SH.state.s === 'demo' ? '' : '<button class="btn ks wide" data-a="set-ok">' + ic('check') + 'Speichern</button>'; }
-  var SET_TITEL = { mail: 'Mail & Lieferant', zeiten: 'Zeiten & Tage', sortiment: 'Brot, Belag & Preise', namen: 'Namen', code: 'Gruppen-Code', pass: 'Admin-Passwort', demo: 'Vorschau' };
+  var SET_TITEL = { mail: 'Mail & Lieferant', zeiten: 'Zeiten & Tage', sortiment: 'Brot, Belag & Preise', namen: 'Namen', holer: 'Jausenholer', pins: 'Persönliche PIN', code: 'Gruppen-Code', pass: 'Admin-Passwort', demo: 'Vorschau' };
 
   /* ---------- Aktionen ---------- */
   var ACT = {}, FORM = {}, INP = {};
   function rerender(k) { if (k === 'adm') drawSheet(); else render(); }
   ACT.ampel = function (el) { if (A.st) run('ampel', { date: A.st.tag, wert: el.getAttribute('data-v') }); };
   ACT['ampel-admin'] = function () { A.tab = 'admin'; A.pick = false; closeSheet(); render(); window.scrollTo(0, 0); };
-  ACT.tab = function (el) { A.tab = el.getAttribute('data-t'); A.pick = false; A.neu = null; closeSheet(); render(); window.scrollTo(0, 0); };
+  ACT.tab = function (el) {
+    A.tab = el.getAttribute('data-t'); A.pick = false; A.neu = null; closeSheet(); render(); window.scrollTo(0, 0);
+    if (A.st && !A.saving && Date.now() - (A.geladen || 0) > 15000) load(true);
+  };
   ACT.nochmal = function () { A.offline = false; render(); load(); };
-  ACT.ich = function (el) { A.me = el.getAttribute('data-p'); LS.set('jause.me', A.me); A.pick = false; A.ed.me = null; syncDrafts(); render(); window.scrollTo(0, 0); };
+  ACT.ich = function (el) { A.me = el.getAttribute('data-p'); LS.set('jause.me', A.me); A.pick = false; A.pinSchritt = null; A.ed.me = null; syncDrafts(); A.fokus = gesperrt(); render(); window.scrollTo(0, 0); };
   ACT.wer = function () { A.pick = true; render(); window.scrollTo(0, 0); };
   ACT['name-neu'] = function () { A.neuName = true; A.fokus = true; render(); };
   ACT.brot = function (el) { var k = el.dataset.k; A.ed[k].d.items[+el.dataset.i].b = el.dataset.id; rerender(k); };
@@ -2318,28 +2748,38 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
       run('adminBestellen', { person: E.person, date: E.date, order: { items: [], g: [], bb: [] } }).then(function (r) { if (r && SH) { SH.state.step = 'wer'; drawSheet(); toast('Gelöscht.'); } });
     }, true);
   };
-  ACT.abrechnen = function () {
-    var sel = {};
-    A.st.admin.offeneTage.forEach(function (t) { sel[t.date] = true; });
-    openSheet({ title: 'Rechnung verbuchen', sub: 'Schulden aus der Rechnung von ' + S().lieferant, state: { sel: sel, rechnung: '', notiz: '', betr: {} }, body: abrBody, foot: function () { return SH.state.v && SH.state.v.zeilen.length ? '<button class="btn ks wide" data-a="abr-ok">' + ic('check') + 'Verbuchen</button>' : ''; } });
-    abrNeu(false); drawSheet();
+  ACT.abrechnen = function (el) {
+    var q = el && el.getAttribute && el.getAttribute('data-q') === 'kassa' ? 'kassa' : 'admin';
+    // Zuerst den neuesten Stand holen – sonst fehlt vielleicht, wer gerade erst bestellt hat
+    load(true).then(function () {
+      var off = q === 'kassa' ? (A.st.kassa && A.st.kassa.offeneTage) : (A.st.admin && A.st.admin.offeneTage), sel = {};
+      if (!off) return;
+      if (!off.length) { toast('Keine offenen Tage – alles ist schon abgerechnet.'); return; }
+      off.forEach(function (t) { sel[t.date] = true; });
+      openSheet({ abr: true, title: 'Rechnung verbuchen', sub: q === 'kassa' ? 'Deine Kassa · die anderen schulden dann dir' : 'Schulden aus der Rechnung von ' + S().lieferant, state: { q: q, sel: sel, rechnung: '', notiz: '', betr: {}, bei: '' }, body: abrBody, foot: function () { return SH.state.v && SH.state.v.zeilen.length ? '<button class="btn ks wide" data-a="abr-ok">' + ic('check') + 'Verbuchen</button>' : ''; } });
+      abrBei(); abrNeu(false); drawSheet();
+    });
   };
-  ACT['abr-tag'] = function (el) { var st = SH.state; st.sel[el.dataset.d] = !st.sel[el.dataset.d]; abrNeu(C.zahl(st.rechnung) > 0); drawSheet(); };
+  ACT['abr-tag'] = function (el) { var st = SH.state; st.sel[el.dataset.d] = !st.sel[el.dataset.d]; abrBei(); abrNeu(C.zahl(st.rechnung) > 0); drawSheet(); };
+  ACT['abr-kassa'] = function (el) { SH.state.bei = el.dataset.k; SH.state.beiGewaehlt = true; drawSheet(); };
   ACT['abr-teilen'] = function () {
     if (!(C.zahl(SH.state.rechnung) > 0)) { toast('Bitte zuerst den Rechnungsbetrag eintippen.', 'err'); var i = $('#abrR'); if (i) i.focus(); return; }
     abrNeu(true); drawSheet(); toast('Aufgeteilt – du kannst einzelne Beträge noch ändern.');
   };
   ACT['abr-ok'] = function () {
-    var st = SH.state, zeilen = [], sum = 0, falsch = false;
+    var st = SH.state, zeilen = [], sum = 0, eigen = 0, falsch = false;
     st.v.zeilen.forEach(function (z) {
       var raw = String(st.betr[z.person] || '').trim(), b = raw ? C.zahl(raw) : 0;
-      if (isNaN(b) || b < 0) falsch = true; else if (b > 0) { zeilen.push({ person: z.person, betrag: b }); sum += b; }
+      if (isNaN(b) || b < 0) falsch = true;
+      else if (b > 0 && st.bei && z.person === st.bei) eigen += b;
+      else if (b > 0) { zeilen.push({ person: z.person, betrag: b }); sum += b; }
     });
     if (falsch) { toast('Ein Betrag ist nicht lesbar (z. B. 3,20 eingeben).', 'err'); return; }
     if (!zeilen.length) { toast('Es ist noch kein Betrag eingetragen.', 'err'); return; }
-    var tage = Object.keys(st.sel).filter(function (d) { return st.sel[d]; });
-    frage('Jetzt verbuchen?', zeilen.length + ' Personen bekommen zusammen ' + C.euro(sum) + ' als Schulden eingetragen (' + C.tageText(tage) + ').', 'Verbuchen', function () {
-      run('abrechnen', { tage: tage, zeilen: zeilen, rechnung: C.zahl(st.rechnung) || 0, notiz: st.notiz }).then(function (r) { if (r) { closeSheet(); A.tab = 'schulden'; render(); } });
+    var tage = Object.keys(st.sel).filter(function (d) { return st.sel[d]; }), bei = st.bei;
+    frage('Jetzt verbuchen?', zeilen.length + (zeilen.length === 1 ? ' Person bekommt ' : ' Personen bekommen zusammen ') + C.euro(C.round2(sum)) + ' als Schulden' + (bei ? ' bei ' + vn(bei) : '') + ' eingetragen (' + C.tageText(tage) + ').' +
+      (eigen > 0 ? ' Die eigene Jause von ' + vn(bei) + ' (' + C.euro(C.round2(eigen)) + ') macht keine Schulden.' : ''), 'Verbuchen', function () {
+      run('abrechnen', { tage: tage, zeilen: zeilen, rechnung: C.zahl(st.rechnung) || 0, notiz: st.notiz, bei: bei, personen: st.v.zeilen.map(function (z) { return z.person; }) }).then(function (r) { if (r) { closeSheet(); A.tab = 'schulden'; if (bei) A.kassaSel = bei; render(); window.scrollTo(0, 0); } });
     });
   };
   ACT['abr-zurueck'] = function (el) {
@@ -2348,26 +2788,29 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     }, true);
   };
   ACT.buchen = function (el) {
-    var art = el.dataset.art === 'schuld' ? 'schuld' : 'zahlung';
-    openSheet({ title: 'Kassa', state: { art: art, p: '', betrag: '', text: '' }, body: buchBody, foot: function () { return '<button class="btn ks wide" data-a="buch-ok">' + ic('check') + 'Buchen</button>'; } });
+    var art = el.dataset.art === 'schuld' ? 'schuld' : 'zahlung', q = el.dataset.q === 'kassa' && A.st.kassa ? 'kassa' : 'admin', ks = kassen();
+    var bei = q === 'kassa' ? A.st.kassa.bei : (ks.length ? (ks.indexOf(A.st.hauptKassa) >= 0 ? A.st.hauptKassa : ks[0]) : '');
+    openSheet({ title: q === 'kassa' ? 'Deine Kassa' : 'Kassa', sub: bei && q !== 'kassa' ? 'Jeder Jausenholer hat seine eigene Kassa' : '', state: { art: art, p: '', betrag: '', text: '', bei: bei, q: q }, body: buchBody, foot: function () { return '<button class="btn ks wide" data-a="buch-ok">' + ic('check') + 'Buchen</button>'; } });
   };
   ACT['buch-art'] = function (el) { SH.state.art = el.dataset.v; drawSheet(); };
+  ACT['buch-kassa'] = function (el) { var st = SH.state; st.bei = el.dataset.k; if (st.p === st.bei) st.p = ''; drawSheet(); };
   ACT['buch-p'] = function (el) { SH.state.p = el.dataset.p; drawSheet(); var i = $('#buchB'); if (i && !SH.state.betrag) i.focus(); };
   ACT['buch-ok'] = function () {
     var st = SH.state;
     if (!st.p) { toast('Bitte zuerst antippen, wer.', 'err'); return; }
     var b = C.zahl(st.betrag);
     if (!(b > 0)) { toast('Bitte einen Betrag eingeben (z. B. 10 oder 6,50).', 'err'); return; }
-    run('buchen', { person: st.p, art: st.art, betrag: b, text: st.text }).then(function (r) {
+    run('buchen', { person: st.p, art: st.art, betrag: b, text: st.text, bei: st.bei }).then(function (r) {
       if (!r) return;
-      var v = C.round2(r.salden[st.p] || 0);
-      toast(C.vorname(S(), st.p) + ': ' + saldoWort(v)); closeSheet(); render();
+      var v = st.bei ? C.round2(((r.saldenBei || {})[st.p] || {})[st.bei] || 0) : C.round2(r.salden[st.p] || 0);
+      toast(C.vorname(S(), st.p) + (st.bei ? ' bei ' + vn(st.bei) : '') + ': ' + saldoWort(v)); closeSheet(); render();
     });
   };
   ACT.set = function (el) {
     var s = clone(S()), was = el.dataset.s, ad = A.st.admin || {};
     var v = { lieferant: s.lieferant, empfaenger: ad.empfaenger || '', cc: ad.cc || '', betreff: s.betreff, anrede: s.anrede, einleitung: s.einleitung, schluss: s.schluss, signatur: s.signatur, firma: s.firma, team: s.team, extraLaden: s.extraLaden, namenInMail: s.namenInMail,
-      bestellschluss: s.bestellschluss, abholung: s.abholung || '', bestelltage: s.bestelltage.slice(), zugangscode: ad.zugangscode || '', neu: '', neu2: '' };
+      bestellschluss: s.bestellschluss, abholung: s.abholung || '', bestelltage: s.bestelltage.slice(), zugangscode: ad.zugangscode || '', neu: '', neu2: '',
+      holer: kassen().slice(), hauptKassa: A.st.hauptKassa || '', pinAktiv: s.pinAktiv !== false };
     GRUPPEN.forEach(function (g) { v[g[0]] = C.aktiv(s, g[0]).map(function (x) { return { id: x.id, name: x.name, preis: x.preis == null ? null : x.preis }; }); });
     v.namen = C.aktiv(s, 'namen').map(function (x) { return { id: x.id, name: x.name }; });
     closeSheet();
@@ -2397,12 +2840,76 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     else if (st.s === 'sortiment') { patch = {}; GRUPPEN.forEach(function (g) { patch[g[0]] = v[g[0]].filter(function (x) { return String(x.name).trim(); }); }); }
     else if (st.s === 'namen') patch = { namen: v.namen.filter(function (x) { return String(x.name).trim(); }) };
     else if (st.s === 'code') patch = { zugangscode: v.zugangscode };
+    else if (st.s === 'holer') patch = { holer: v.holer, hauptKassa: v.hauptKassa };
+    else if (st.s === 'pins') patch = { pinAktiv: v.pinAktiv };
     run('einstellungen', { patch: patch }).then(function (r) {
       if (!r) return;
       if (st.s === 'code') { A.code = String(v.zugangscode || '').toLowerCase(); LS.set('jause.code', A.code); }
       closeSheet(); render(); toast('Gespeichert.');
     });
   };
+  ACT['hol-tog'] = function (el) {
+    var v = SH.state.v, p = el.dataset.p, i = v.holer.indexOf(p);
+    if (i >= 0) v.holer.splice(i, 1); else if (v.holer.length < 10) v.holer.push(p);
+    if (v.holer.indexOf(v.hauptKassa) < 0) v.hauptKassa = v.holer[0] || '';
+    drawSheet();
+  };
+  ACT['hol-haupt'] = function (el) { SH.state.v.hauptKassa = el.dataset.p; drawSheet(); };
+  ACT['pin-reset'] = function (el) {
+    var p = el.dataset.p, n = C.personName(S(), p);
+    frage('PIN von ' + n + ' löschen?', n + ' legt beim nächsten Bestellen eine neue PIN fest. Bis dahin kann jeder mit diesem Namen bestellen.', 'PIN löschen', function () { run('pinReset', { person: p }); }, true);
+  };
+  ACT.holen = function (el) { if (A.st) run('holen', { date: A.st.tag, person: el.getAttribute('data-p') || '' }); };
+  ACT['holen-ich'] = function () { run('holen', { date: A.st.tag, person: A.me }).then(function (r) { if (r) konfetti(); }); };
+  ACT['holen-nein'] = function () {
+    frage('Doch nicht holen?', 'Die Ampel geht zurück auf Gelb – dann ist wieder offen, wer holt.', 'Doch nicht', function () { run('holen', { date: A.st.tag, person: '' }); }, true);
+  };
+  ACT['kassa-sel'] = function (el) { A.kassaSel = el.dataset.k; render(); };
+  ACT['pin-zurueck'] = function () { A.pinSchritt = null; A.fokus = true; render(); };
+  ACT['fb-status'] = function (el) { run('feedbackStatus', { id: el.dataset.id, status: el.dataset.v }); };
+  ACT['fb-alle'] = function () { A.alleNachrichten = !A.alleNachrichten; render(); };
+  ACT.hilfe = function () { openSheet({ title: 'Hilfe & Feedback', sub: 'Fragen, Ideen, Beschwerden', state: { text: '' }, body: hilfeBody, foot: function () { return '<button class="btn ks wide" data-a="fb-send">' + ic('chat') + 'An den Admin schicken</button>'; } }); };
+  ACT['fb-send'] = function () {
+    var t = String(SH.state.text || '').trim();
+    if (t.length < 3) { toast('Bitte schreib kurz, worum es geht.', 'err'); var i = $('#fbIn'); if (i) i.focus(); return; }
+    run('feedback', { person: meOk() ? A.me : '', text: t }).then(function (r) { if (r) { closeSheet(); render(); } });
+  };
+  ACT['pin-aendern'] = function () {
+    closeSheet();
+    openSheet({ title: 'PIN ändern', sub: C.personName(S(), A.me), state: { a: '', b: '' }, body: function () {
+      var st = SH.state;
+      return '<label class="f">Neue PIN<input class="pinf" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" data-in="pa-a" value="' + esc(st.a) + '"></label>' +
+        '<label class="f">Nochmal<input class="pinf" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" data-in="pa-b" value="' + esc(st.b) + '"></label>';
+    }, foot: function () { return '<button class="btn ks wide" data-a="pa-ok">' + ic('check') + 'PIN speichern</button>'; } });
+  };
+  ACT['pa-ok'] = function () {
+    var st = SH.state;
+    if (!/^\d{4}$/.test(st.a)) { toast('Die PIN hat genau 4 Ziffern.', 'err'); return; }
+    if (st.a !== st.b) { toast('Die zwei PINs sind nicht gleich.', 'err'); return; }
+    run('pinSetzen', { person: A.me, pin: st.a }).then(function (r) { if (r) { closeSheet(); render(); } });
+  };
+  ACT['pin-ab'] = function () {
+    frage('Auf diesem Handy abmelden?', 'Beim nächsten Bestellen fragt die App wieder nach deiner PIN.', 'Abmelden', function () {
+      run('pinAbmelden', {}).then(function (r) { if (r) { A.ptoken = null; LS.del('jause.ptoken'); closeSheet(); render(); toast('Abgemeldet.'); } });
+    });
+  };
+  function hilfeBody() {
+    var s = S(), st = SH.state, faq = [
+      ['Wie bestelle ich?', 'Unter „Bestellen“ deinen Namen antippen, Brot und Belag wählen und unten auf „Bestellen“ drücken. Ändern oder zurückziehen geht, solange die Ampel nicht auf Rot steht und noch nicht abgerechnet ist.'],
+      ['Was zeigt die Ampel?', 'Grün: es wird bestellt – meistens steht dabei, wer die Jause holt. Gelb: noch offen, aussuchen kannst du schon. Rot: an dem Tag wird nicht bestellt.']
+    ];
+    if (feat('pin')) faq.push(['Wofür ist die PIN?', 'Damit nur du mit deinem Namen bestellen kannst. Du legst sie beim ersten Mal selbst fest, dein Handy merkt sie sich. Vergessen? Der Admin kann sie löschen, dann legst du eine neue fest.']);
+    if (kassen().length) {
+      faq.push(['Bei wem habe ich Schulden?', 'Unter „Schulden“. Wer die Jause holt, zahlt die Rechnung – deshalb schuldest du dem, der an dem Tag geholt hat. Tipp auf deinen Namen: dort steht jede Buchung.']);
+      faq.push(['Ich gehe holen – was muss ich tun?', 'Auf „Bestellen“ bei „Gehst du Jause holen?“ auf „Ich gehe“ tippen. Nach dem Einkauf unter „Schulden“ → „Deine Kassa“ die Rechnung eintragen. Deine eigene Jause zahlst du selbst, dafür gibt es keine Schulden.']);
+    } else faq.push(['Wo sehe ich meine Schulden?', 'Unter „Schulden“. Tipp auf deinen Namen: dort steht jede Buchung.']);
+    faq.push(['Mein Name fehlt oder ist doppelt', 'Unter „Bestellen“ auf „Nicht du?“ und dann „Mein Name fehlt“. Doppelte Namen kann der Admin entfernen.']);
+    var h = '<div>' + faq.map(function (f) { return '<details class="faq"><summary>' + esc(f[0]) + '</summary><p>' + esc(f[1]) + '</p></details>'; }).join('') + '</div>';
+    h += '<label class="f">Nachricht an den Admin<small>Etwas geht nicht, eine Idee oder eine Beschwerde? Schreib einfach.</small><textarea id="fbIn" data-in="fb-t" rows="4" maxlength="1000" placeholder="z. B. Bei mir lädt die Seite nicht …">' + esc(st.text) + '</textarea></label>';
+    h += '<p class="hint" style="margin:0">Absender: ' + esc(meOk() ? C.personName(s, A.me) : 'ohne Namen') + ' · Nur der Admin sieht die Nachricht.</p>';
+    if (binIch()) h += '<div class="btns"><button class="btn" data-a="pin-aendern">' + ic('lock') + 'PIN ändern</button><button class="btn" data-a="pin-ab">' + ic('logout') + 'Hier abmelden</button></div>';
+    return h;
+  }
   ACT['demo-uhr'] = function (el) { DEMO.uhr(el.dataset.v); closeSheet(); load(); toast(el.dataset.v ? 'Uhr steht jetzt auf ' + C.uhr(el.dataset.v) + '.' : 'Echte Uhrzeit.'); };
   ACT['demo-reset'] = function () { frage('Vorschau zurücksetzen?', 'Alle Test-Bestellungen und Buchungen in der Vorschau werden gelöscht.', 'Zurücksetzen', function () { DEMO.reset(); A.ed = {}; closeSheet(); load(); toast('Zurückgesetzt.'); }, true); };
 
@@ -2425,6 +2932,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     });
   };
   FORM.code = function () { A.code = $('#codeIn').value.trim().toLowerCase(); LS.set('jause.code', A.code); A.needCode = false; render(); load(); };
+  FORM.pin = function () {
+    var i = $('#pinIn'), v = i ? i.value.trim() : '', p = A.me;
+    var nochmal = function () { var j = $('#pinIn'); if (j) { j.value = ''; j.focus(); } };
+    if (!/^\d{4}$/.test(v)) { toast('Die PIN hat genau 4 Ziffern.', 'err'); nochmal(); return; }
+    if (hatPin(p)) { run('pinLogin', { person: p, pin: v }).then(function (r) { if (r) toast('Passt – servus, ' + vn(p) + '!'); else nochmal(); }); return; }
+    var sch = A.pinSchritt && A.pinSchritt.p === p ? A.pinSchritt : null;
+    if (!sch) { A.pinSchritt = { p: p, erst: v }; A.fokus = true; render(); return; }
+    if (sch.erst !== v) { A.pinSchritt = null; A.fokus = true; render(); toast('Die zwei PINs waren nicht gleich. Bitte nochmal.', 'err'); return; }
+    run('pinSetzen', { person: p, pin: v }).then(function (r) { A.pinSchritt = null; if (!r) render(); });
+  };
   FORM.login = function () { run('login', { pw: $('#pw').value }).then(function (r) { if (r) toast('Angemeldet.'); }); };
 
   INP['set-f'] = function (el) { SH.state.v[el.dataset.key] = el.value; };
@@ -2437,6 +2954,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
   INP['abr-n'] = function (el) { SH.state.notiz = el.value; };
   INP['buch-b'] = function (el) { SH.state.betrag = el.value; $('#buchV').innerHTML = buchVorschau(); };
   INP['buch-t'] = function (el) { SH.state.text = el.value; };
+  INP['fb-t'] = function (el) { SH.state.text = el.value; };
+  INP['pa-a'] = function (el) { SH.state.a = el.value.trim(); };
+  INP['pa-b'] = function (el) { SH.state.b = el.value.trim(); };
 
   document.addEventListener('click', function (e) {
     var el = e.target.closest('[data-a]'); if (!el) return;
