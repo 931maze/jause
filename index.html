@@ -19,7 +19,7 @@
   --ks:#F7E500;--ks-d:#E2D000;--on-ks:#1C1E21;
   --bg:#FAF6EC;--card:#FFFFFF;--soft:#F3ECDC;--line:#E8DFCB;--line2:#D3C6A8;
   --ink:#1D1C1A;--ink2:#4B463D;--mut:#7A7366;
-  --red:#BE3B27;--red-bg:#FBE6E0;--grn:#2C7A38;--grn-bg:#E3F1DF;
+  --red:#BE3B27;--red-bg:#FBE6E0;--grn:#2C7A38;--grn-bg:#E3F1DF;--amb:#8A5300;--amb-bg:#FFF0D2;
   --sel:#1D1C1A;--on-sel:#FFFFFF;--paper:#FFFDF7;
   --sh:0 1px 2px rgba(70,50,10,.06),0 12px 28px -14px rgba(70,50,10,.22);
   --fd:"Fredoka","Nunito",ui-rounded,"SF Pro Rounded",system-ui,sans-serif;
@@ -28,11 +28,11 @@
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){
   --bg:#15130F;--card:#201D17;--soft:#2A261E;--line:#38322A;--line2:#4C4538;
-  --ink:#F3EEE3;--ink2:#D3CBBB;--mut:#A39A8B;--red:#FF8370;--red-bg:#3B211B;--grn:#82D28C;--grn-bg:#1B2E1E;
+  --ink:#F3EEE3;--ink2:#D3CBBB;--mut:#A39A8B;--red:#FF8370;--red-bg:#3B211B;--grn:#82D28C;--grn-bg:#1B2E1E;--amb:#FFC266;--amb-bg:#3A2A12;
   --sel:#F7E500;--on-sel:#1C1E21;--paper:#26221B;--sh:0 1px 2px rgba(0,0,0,.3),0 12px 28px -14px rgba(0,0,0,.6);color-scheme:dark}}
 :root[data-theme=dark]{
   --bg:#15130F;--card:#201D17;--soft:#2A261E;--line:#38322A;--line2:#4C4538;
-  --ink:#F3EEE3;--ink2:#D3CBBB;--mut:#A39A8B;--red:#FF8370;--red-bg:#3B211B;--grn:#82D28C;--grn-bg:#1B2E1E;
+  --ink:#F3EEE3;--ink2:#D3CBBB;--mut:#A39A8B;--red:#FF8370;--red-bg:#3B211B;--grn:#82D28C;--grn-bg:#1B2E1E;--amb:#FFC266;--amb-bg:#3A2A12;
   --sel:#F7E500;--on-sel:#1C1E21;--paper:#26221B;--sh:0 1px 2px rgba(0,0,0,.3),0 12px 28px -14px rgba(0,0,0,.6);color-scheme:dark}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box;min-width:0}
@@ -103,6 +103,30 @@ main{max-width:640px;margin:0 auto;padding:16px 14px 8px;display:flex;flex-direc
 .band.warn b{color:inherit}
 .band.warn{background:var(--red-bg);color:var(--red)}
 .band button{color:inherit;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+/* Ampel: ob heute bestellt wird – für alle ganz oben */
+.ampel{display:flex;align-items:center;gap:14px;width:100%;margin:0 0 14px;padding:12px 16px 12px 12px;border-radius:20px;border:2px solid currentColor;text-align:left;font:inherit;color:var(--ink)}
+button.ampel{cursor:pointer}
+.ampel.a-ja{background:var(--grn-bg);color:var(--grn)}
+.ampel.a-offen{background:var(--amb-bg);color:var(--amb)}
+.ampel.a-nein{background:var(--red-bg);color:var(--red)}
+.ampel .grow{flex:1}
+.card .ampel{margin:12px 0 0}
+.ampel b{display:block;font:700 22px/1.15 var(--fd);letter-spacing:-.01em;color:inherit}
+.ampel span{display:block;margin-top:3px;font-size:14.5px;line-height:1.35;color:var(--ink2)}
+.ampel span u{color:inherit;font-weight:800;text-underline-offset:3px}
+.lights{display:flex;flex-direction:column;gap:5px;flex:none;padding:7px 6px;border-radius:13px;background:#1E1C19;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.lights i{display:block;width:17px;height:17px;border-radius:50%;opacity:.2}
+.lights .l-rot{background:#FF4B3A;color:#FF4B3A}.lights .l-gelb{background:#FFB21E;color:#FFB21E}.lights .l-gruen{background:#2FD566;color:#2FD566}
+.a-nein .l-rot,.a-offen .l-gelb,.a-ja .l-gruen{opacity:1;box-shadow:0 0 9px 2px currentColor}
+.aw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.aw button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:11px 4px 10px;border-radius:14px;border:2px solid var(--line);background:var(--card);font:600 14.5px/1.2 var(--fd);color:var(--ink);text-align:center;cursor:pointer}
+.aw button i{width:18px;height:18px;border-radius:50%}
+.aw .a-ja i{background:#2FD566}.aw .a-offen i{background:#FFB21E}.aw .a-nein i{background:#FF4B3A}
+.aw button.on{font-weight:700}
+.aw .a-ja.on{background:var(--grn-bg);border-color:var(--grn);color:var(--grn)}
+.aw .a-offen.on{background:var(--amb-bg);border-color:var(--amb);color:var(--amb)}
+.aw .a-nein.on{background:var(--red-bg);border-color:var(--red);color:var(--red)}
+.aw button.on i{box-shadow:0 0 0 3px var(--card),0 0 0 5px currentColor}
 .again{display:flex;align-items:center;gap:12px;text-align:left;background:var(--card);border:2px solid var(--ink);border-radius:18px;padding:12px 14px;box-shadow:0 3px 0 var(--ink)}
 .again .ic{width:26px;height:26px}
 .again b{font:600 17px var(--fd);display:block}
@@ -387,6 +411,7 @@ pre.txt{white-space:pre-wrap;font:14px/1.45 ui-monospace,SFMono-Regular,Menlo,Co
   <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5 12 13l8.5-6.5"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4.5 19.5l1.2-3.6A8 8 0 1 1 8.3 18.4Z"/><path d="M9 10.5c.3 1.6 2 3.4 3.8 3.9l1.2-.9 1.6.8"/></symbol>
+  <symbol id="i-ampel" viewBox="0 0 24 24"><rect x="7.5" y="2.5" width="9" height="19" rx="3.5"/><circle cx="12" cy="7" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="17" r="1.6"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 6.5h15M9.5 6.5V4h5v2.5M6.5 6.5l1 13.5h9l1-13.5"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M21.2 12h-2.4M5.2 12H2.8M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7M18.5 18.5l-1.7-1.7M7.2 7.2 5.5 5.5"/></symbol>
@@ -800,6 +825,13 @@ var JauseCore = (function () {
   function istBestelltag(s, d) { return arr(s.bestelltage).indexOf(wochentag(d)) >= 0; }
   // Kein Bestellschluss: an Bestelltagen kann man den ganzen Tag für heute bestellen.
   function heuteOffen(s, c) { return istBestelltag(s, c.date); }
+  // Ampel für den Bestelltag: ja = grün, offen = gelb (Standard, jeden Tag neu), nein = rot
+  function ampelTitel(w, d, heute) {
+    var am = d === heute ? 'Heute' : 'Am ' + WT[wochentag(d)];
+    if (w === 'ja') return am + ' wird bestellt';
+    if (w === 'nein') return am + ' wird nicht bestellt';
+    return d === heute ? 'Noch nicht entschieden' : WT[wochentag(d)] + ': noch nicht entschieden';
+  }
   function bestellTag(s, c) {
     if (heuteOffen(s, c)) return c.date;
     var d = c.date;
@@ -1048,6 +1080,7 @@ var JauseCore = (function () {
     }
     function mussAdmin(s, a) { pruefCode(s, a); if (!istAdmin(a)) throw fehler('Bitte im Admin-Bereich neu anmelden.', 'login'); }
     function bestellungVon(alle, d, p) { for (var i = 0; i < alle.length; i++) if (alle[i].date === d && alle[i].person === p) return alle[i]; return null; }
+    function ampelVon(d) { var v = store.prop('ampel_' + d); return v === 'ja' || v === 'nein' ? v : 'offen'; }
 
     function zustand(a) {
       var s = S(), c = env.clock(), tag = bestellTag(s, c), alle = store.orders();
@@ -1063,7 +1096,7 @@ var JauseCore = (function () {
       var buch = store.ledger();
       var st = {
         ok: true, v: VERSION, google: !!env.google, demo: !!env.demo,
-        clock: c, heute: c.date, tag: tag, heuteOffen: offen,
+        clock: c, heute: c.date, tag: tag, heuteOffen: offen, ampel: ampelVon(tag),
         msBisSchluss: null,
         settings: oeffentlich(s), orders: orders, letzte: letzte,
         salden: salden(buch), buchungen: buch.slice(-600)
@@ -1098,6 +1131,7 @@ var JauseCore = (function () {
         var p = finde(s, 'namen', a.person);
         if (!p || p.aus) throw fehler('Diesen Namen gibt es nicht mehr. Bitte neu wählen.', 'name');
         if (a.date !== tag) throw fehler('Die App war nicht mehr aktuell. Bitte nochmal versuchen.', 'zuspaet');
+        if (ampelVon(a.date) === 'nein') throw fehler(ampelTitel('nein', a.date, c.date) + ' – der Admin hat die Ampel auf Rot gestellt.', 'ampel');
         var o = normBestellung(s, a.order, true), f = pruefBestellung(o);
         if (f) throw fehler(f);
         var alt = bestellungVon(store.orders(), a.date, a.person);
@@ -1277,6 +1311,19 @@ var JauseCore = (function () {
       });
     };
 
+    H.ampel = function (a) {
+      return env.lock(function () {
+        var s = S(); mussAdmin(s, a);
+        var c = env.clock(), d = istDatum(a.date) ? a.date : bestellTag(s, c), w = String(a.wert || '');
+        if (d < c.date) throw fehler('Dieser Tag ist schon vorbei.');
+        if (['ja', 'offen', 'nein'].indexOf(w) < 0) throw fehler('Bitte Grün, Gelb oder Rot wählen.');
+        if (w === 'offen') store.delProp('ampel_' + d); else store.setProp('ampel_' + d, w);
+        var st = zustand(a);
+        st.info = { ja: 'Grün', offen: 'Gelb', nein: 'Rot' }[w] + ': Alle sehen jetzt „' + ampelTitel(w, d, c.date) + '“.';
+        return st;
+      });
+    };
+
     H.storno = function (a) {
       return env.lock(function () {
         var s = S(); mussAdmin(s, a);
@@ -1388,6 +1435,7 @@ var JauseCore = (function () {
     function auto() {
       var s = S(), c = env.clock(), d = c.date;
       if (!istBestelltag(s, d)) return 'kein Bestelltag';
+      if (ampelVon(d) === 'nein') return 'Ampel rot';
       if (c.hhmm < s.mailZeit || c.hhmm > '14:00') return 'nicht jetzt';
       return env.lock(function () {
         var orders = store.orders().filter(function (o) { return o.date === d; });
@@ -1434,7 +1482,7 @@ var JauseCore = (function () {
     zahl: zahl, round2: round2, euro: euro, pad: pad,
     istDatum: istDatum, istZeit: istZeit, plusTage: plusTage, wochentag: wochentag,
     datumKurz: datumKurz, datumMittel: datumMittel, datumLang: datumLang, tageText: tageText, uhr: uhr, minuten: minuten,
-    istBestelltag: istBestelltag, heuteOffen: heuteOffen, bestellTag: bestellTag,
+    istBestelltag: istBestelltag, heuteOffen: heuteOffen, bestellTag: bestellTag, ampelTitel: ampelTitel,
     liste: liste, aktiv: aktiv, finde: finde, name: name, personName: personName, kurzName: kurzName, vorname: vorname, kurzVon: kurzVon,
     jauseText: jauseText, extrasText: extrasText, bestellText: bestellText, stueck: stueck,
     normBestellung: normBestellung, pruefBestellung: pruefBestellung,
@@ -1602,7 +1650,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
         if (code === 'code') { A.needCode = true; A.st = null; closeSheet(); render(); return null; }
         if (code === 'login') { A.token = null; LS.del('jause.token'); closeSheet(); }
         toast((r && r.error) || 'Unbekannter Fehler.', 'err');
-        if (code === 'zuspaet' || code === 'login' || code === 'name') load(true);
+        if (code === 'zuspaet' || code === 'login' || code === 'name' || code === 'ampel') load(true);
         return null;
       }
       setState(r);
@@ -1684,11 +1732,36 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     else if (A.needCode) h = vCode();
     else if (!A.st) h = A.offline ? vOffline() : vLaden();
     else h = ({ bestellen: vBestellen, heute: vHeute, schulden: vSchulden, admin: vAdmin }[A.tab] || vBestellen)();
+    if (A.st && MODE !== 'setup' && !A.needCode && !(A.tab === 'admin' && A.st.admin)) h = ampelHTML() + h;
     if (MODE === 'demo' && A.st) h = '<div class="band warn">' + ic('alert') + '<div><b>Noch nicht verbunden:</b> Bestellungen bleiben nur auf diesem Handy und kommen nicht beim Admin an.</div></div>' + h;
     $('#main').innerHTML = h;
     renderBar();
     if (SH) drawSheet();
     if (A.fokus) { var f = $('#neuIn') || $('#nameIn') || $('#codeIn'); if (f) f.focus(); A.fokus = false; }
+  }
+  /* ---------- Ampel ---------- */
+  function ampelHTML(vorschau) {
+    var st = A.st, admin = !!st && !!st.admin && !vorschau;
+    if (!st || st.ampel == null) return ''; // alter Google-Code ohne Ampel
+    var w = st.ampel, heute = st.tag === st.heute;
+    var sub = (heute ? '' : C.datumKurz(st.tag) + ' · ') + (w === 'ja' ? 'Such dir deine Jause aus.'
+      : w === 'nein' ? 'Bestellen ist ' + (heute ? 'heute ' : '') + 'geschlossen.'
+      : 'Ob ' + (heute ? 'heute' : 'an dem Tag') + ' bestellt wird, steht noch nicht fest. Auswählen kannst du schon.');
+    var inner = '<span class="lights" aria-hidden="true"><i class="l-rot"></i><i class="l-gelb"></i><i class="l-gruen"></i></span>' +
+      '<span class="grow"><b>' + esc(C.ampelTitel(w, st.tag, st.heute)) + '</b><span>' + esc(sub) + (admin ? ' <u>Ändern</u>' : '') + '</span></span>';
+    return admin ? '<button class="ampel a-' + w + '" data-a="ampel-admin" role="status">' + inner + '</button>'
+      : '<div class="ampel a-' + w + '" role="status">' + inner + '</div>';
+  }
+  function ampelKarte() {
+    var st = A.st;
+    if (st.ampel == null) return '<article class="card ad"><h2>' + ic('ampel') + 'Ampel</h2><p class="sub" style="margin:0">Für die Ampel braucht der Google-Teil den neuen Code: in Apps Script einfügen, dann Bereitstellen → Bereitstellungen verwalten → Stift → Neue Version.</p></article>';
+    var heute = st.tag === st.heute;
+    return '<article class="card ad"><h2>' + ic('ampel') + 'Ampel für ' + (heute ? 'heute' : esc(C.WT[C.wochentag(st.tag)] + ', ' + C.datumKurz(st.tag).slice(3))) + '</h2>' +
+      '<p class="sub" style="margin:0">' + (MODE === 'demo' ? '<b>Noch nicht mit Google verbunden:</b> Die Ampel sieht nur dieses Handy.' : 'Alle sehen sie ganz oben in der App. Jeden Tag startet sie auf Gelb.') + '</p>' + ampelHTML(true) +
+      '<div class="aw">' + [['ja', 'Wird bestellt'], ['offen', 'Noch offen'], ['nein', 'Wird nicht bestellt']].map(function (x) {
+        var on = st.ampel === x[0];
+        return '<button class="a-' + x[0] + (on ? ' on' : '') + '" data-a="ampel" data-v="' + x[0] + '" aria-pressed="' + on + '"><i></i>' + x[1] + '</button>';
+      }).join('') + '</div></article>';
   }
   function renderTop() {
     var s = S(), el = $('#clock');
@@ -1812,6 +1885,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     var pr = C.bestellPreis(s, o), btn;
     if (saved && !dirty) btn = '<button class="btn done" disabled>' + ic('check') + 'Bestellt</button>';
     else if (saved && leerO) btn = '<button class="btn red" data-a="zurueck">Zurückziehen</button>';
+    else if (A.st.ampel === 'nein') btn = '<button class="btn" disabled>' + ic('x') + 'Geschlossen</button>';
     else btn = '<button class="btn ks" data-a="speichern"' + (leerO ? ' disabled' : '') + '>' + (saved ? 'Ändern' : 'Bestellen') + '</button>';
     bar.innerHTML = '<div class="bon-in"><div class="bon-t"><b>' + esc(titel) + (pr != null ? '<em>ca. ' + C.euro(pr) + '</em>' : '') + '</b><span>' + esc(sub || 'Brot und Belag antippen') + '</span></div>' + btn + '</div>';
     bar.hidden = false; document.body.classList.add('has-bar');
@@ -1931,6 +2005,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     var ad = st.admin, mt = adminTag(), os = st.orders[mt] || [], m = C.mail(sVoll(), mt, os), no = C.notiz(s, mt, os), h = '';
     var ex = 0; no.bb.concat(no.g).forEach(function (x) { ex += x.n; });
     h += '<section class="hello"><div class="grow"><h1>Admin</h1><p>Mail, Abrechnung und Kassa.</p></div><button class="link" data-a="logout">Abmelden</button></section>';
+    h += ampelKarte();
     var e = ad.entwuerfe[mt], stat;
     if (st.google) stat = e === 'weg' ? '<span class="status">' + ic('check') + 'Gmail-Entwurf wurde verschickt oder gelöscht</span>'
       : e && e !== 'keine' ? '<span class="status ok">' + ic('check') + 'Gmail-Entwurf ist da und bleibt bis 14 Uhr aktuell</span>'
@@ -2200,6 +2275,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
   /* ---------- Aktionen ---------- */
   var ACT = {}, FORM = {}, INP = {};
   function rerender(k) { if (k === 'adm') drawSheet(); else render(); }
+  ACT.ampel = function (el) { if (A.st) run('ampel', { date: A.st.tag, wert: el.getAttribute('data-v') }); };
+  ACT['ampel-admin'] = function () { A.tab = 'admin'; A.pick = false; closeSheet(); render(); window.scrollTo(0, 0); };
   ACT.tab = function (el) { A.tab = el.getAttribute('data-t'); A.pick = false; A.neu = null; closeSheet(); render(); window.scrollTo(0, 0); };
   ACT.nochmal = function () { A.offline = false; render(); load(); };
   ACT.ich = function (el) { A.me = el.getAttribute('data-p'); LS.set('jause.me', A.me); A.pick = false; A.ed.me = null; syncDrafts(); render(); window.scrollTo(0, 0); };
