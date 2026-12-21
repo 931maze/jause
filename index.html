@@ -155,6 +155,18 @@ button.ampel{cursor:pointer}
 .chip.add{border-style:dashed;color:var(--ink2);padding:0 15px 0 12px;gap:6px}
 .chip.none{padding:0 15px}
 .chip.none .ic{width:18px;height:18px}
+/* Extras mit Anzahl: angetippte Sorte bekommt − Zahl + */
+.chip.mz{padding-right:3px;gap:8px}
+.chip.mz:active{transform:none}
+.mz-s{display:inline-flex;align-items:center;gap:1px;margin-left:2px;padding:2px;border-radius:999px;background:var(--card);color:var(--ink)}
+.mz-s button{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--ink);transition:background .12s,transform .12s}
+.mz-s button:active{background:var(--soft);transform:scale(.9)}
+.mz-s button[aria-disabled="true"]{opacity:.3}
+.mz-s .ic{width:18px;height:18px;stroke-width:2.6}
+.mz-s b{min-width:16px;text-align:center;font:700 17px/1 var(--fd)}
+.emo{display:grid;place-items:center;line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-style:normal}
+.fi.emo{font-size:25px}
+.bi.emo{font-size:58px}
 .cb{--h:30;border-radius:50%;display:grid;place-items:center;font:700 16px/1 var(--fd);color:hsl(var(--h) 40% 20%);background:hsl(var(--h) 75% 80%)}
 .bi.cb{font-size:34px}
 .chip-new{display:flex;gap:6px;align-items:center;flex:1 1 100%}
@@ -206,6 +218,9 @@ button.ampel{cursor:pointer}
 .seg{display:flex;gap:4px;background:var(--soft);border-radius:16px;padding:4px}
 .seg button{flex:1;min-height:42px;border-radius:12px;font:600 15px/1.1 var(--fd);color:var(--ink2);padding:6px 8px}
 .seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+/* Reiter, die umbrechen dürfen: jeder so breit wie sein Text, sonst überlappen lange Namen am Handy */
+.seg.wrap{flex-wrap:wrap}
+.seg.wrap button{flex:1 0 auto}
 .seg button small{display:block;font:700 11.5px var(--fb);color:var(--mut);margin-top:2px}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 10px;text-align:center}
@@ -434,6 +449,7 @@ details.faq p{margin-top:7px;color:var(--ink2);font-size:14.5px;line-height:1.45
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
   <symbol id="i-again" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5"/><path d="M20 4v4.5h-4.5"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5"/><path d="M4 20v-4.5h4.5"/></symbol>
   <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5 12 13l8.5-6.5"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></symbol>
@@ -691,11 +707,14 @@ details.faq p{margin-top:7px;color:var(--ink2);font-size:14.5px;line-height:1.45
 var JauseCore = (function () {
   'use strict';
 
-  var VERSION = '2.0';
+  var VERSION = '2.1';
   var WT = ['', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
   var WK = ['', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-  var LISTEN = ['brot', 'belag', 'kaese', 'gemuese', 'saucen', 'getraenke', 'backbox'];
-  var FUER_ALLE = ['belag', 'kaese', 'gemuese', 'saucen', 'getraenke', 'backbox'];
+  var LISTEN = ['brot', 'belag', 'kaese', 'gemuese', 'saucen', 'getraenke', 'backbox', 'sonstiges'];
+  var FUER_ALLE = ['belag', 'kaese', 'gemuese', 'saucen', 'getraenke', 'backbox', 'sonstiges'];
+  // Extras: [Feld in der Bestellung, Liste]. Dieselbe ID mehrmals = Anzahl (z. B. 2× Energydrink).
+  var EXTRAS = [['g', 'getraenke'], ['bb', 'backbox'], ['so', 'sonstiges']];
+  var MAX_STK = 9;
   // Felder einer Jause: [Feld, Liste]. Belag + Käse = „mit …“, Gemüse + Saucen = „dazu …“
   var HAUPT = [['bl', 'belag'], ['ks', 'kaese']];
   var DAZU = [['gm', 'gemuese'], ['sc', 'saucen']];
@@ -813,7 +832,9 @@ var JauseCore = (function () {
       getraenke: [it('eistee', 'Eistee'), it('cola', 'Cola'), it('wasser', 'Mineralwasser'),
         it('energy', 'Energydrink'), it('kakao', 'Kakao')],
       backbox: [it('croissant', 'Croissant'), it('golatsche', 'Topfengolatsche'), it('krapfen', 'Krapfen'),
-        it('schnecke', 'Nussschnecke')]
+        it('schnecke', 'Nussschnecke')],
+      // Sonstiges: was sonst noch mitgenommen wird. Bild = Emoji.
+      sonstiges: [{ id: 'banane', name: 'Banane', icon: '', emoji: '\uD83C\uDF4C', preis: null }]
     };
   }
 
@@ -836,6 +857,19 @@ var JauseCore = (function () {
       .join('\n').slice(0, max || 400);
   }
   function fehler(msg, code) { var e = new Error(msg); e.jause = true; e.code = code || ''; return e; }
+  // ['cola', 'cola', 'eistee'] → [{ id: 'cola', n: 2 }, { id: 'eistee', n: 1 }]
+  function mengen(ids) {
+    var m = {}, out = [];
+    arr(ids).forEach(function (id) { id = String(id); var k = '#' + id; if (!m[k]) { m[k] = { id: id, n: 0 }; out.push(m[k]); } m[k].n += 1; });
+    return out;
+  }
+  // Ein Emoji im Namen wird zum Bild: „Apfel 🍎“ → Name „Apfel“, Emoji „🍎“ (ohne u-Flag, läuft auch in Apps Script)
+  var EMOJI_RE = /(?:\uD83C[\uDDE6-\uDDFF]\uD83C[\uDDE6-\uDDFF]|[\u231A\u231B\u23E9-\u23FA\u2600-\u27BF\u2B05-\u2B55]|[\uD83C-\uD83E][\uDC00-\uDFFF])(?:\uFE0F|\u20E3|\uD83C[\uDFFB-\uDFFF]|\u200D(?:[\u2600-\u27BF]|[\uD83C-\uD83E][\uDC00-\uDFFF]))*/g;
+  function emojiTeilen(t) {
+    var e = '';
+    var n = String(t == null ? '' : t).replace(EMOJI_RE, function (m) { if (!e) e = m; return ' '; });
+    return { name: n.replace(/[\uFE0F\u200D\u20E3]/g, '').replace(/\s+/g, ' ').trim(), emoji: e.length <= 20 ? e : '' };
+  }
 
   /* ---------- Datum & Zeit ---------- */
   function istDatum(d) { return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d); }
@@ -890,6 +924,14 @@ var JauseCore = (function () {
     var d = defaults(), s = gesp || {}, k;
     for (k in s) if (Object.prototype.hasOwnProperty.call(s, k) && s[k] !== undefined && s[k] !== null) d[k] = s[k];
     LISTEN.concat(['namen']).forEach(function (g) { if (!Array.isArray(d[g]) || !d[g].length) d[g] = defaults()[g]; });
+    // „Sonstiges“ ist neu: Bananen, die übergangsweise beim Extra-Laden standen, dort ausblenden
+    // (ausgeblendet = alte Bestellungen zeigen sie weiter richtig an).
+    if (!Array.isArray(s.sonstiges)) {
+      d.backbox = d.backbox.map(function (x) {
+        if (!x || x.aus || !/^banan(e|en|a|as)$/i.test(String(x.name || '').trim())) return x;
+        x = clone(x); x.aus = true; return x;
+      });
+    }
     if (!Array.isArray(d.bestelltage)) d.bestelltage = [1, 2, 3, 4];
     if (!Array.isArray(d.holer)) d.holer = [];
     d.holer = uniq(d.holer);
@@ -942,10 +984,13 @@ var JauseCore = (function () {
     return b + ' mit ' + und(mit) + (dazu.length ? ', dazu ' + und(dazu) : '');
   }
   function extrasText(s, o) {
-    var t = arr(o.g).map(function (id) { return name(s, 'getraenke', id); })
-      .concat(arr(o.bb).map(function (id) { return name(s, 'backbox', id); }));
+    var t = [];
+    EXTRAS.forEach(function (e) {
+      mengen(o[e[0]]).forEach(function (x) { t.push((x.n > 1 ? x.n + '× ' : '') + name(s, e[1], x.id)); });
+    });
     return t.join(', ');
   }
+  function hatExtras(o) { return EXTRAS.some(function (e) { return arr(o[e[0]]).length > 0; }); }
   function bestellText(s, o) {
     return arr(o.items).map(function (j) { return (j.n > 1 ? j.n + '× ' : '') + jauseText(s, j); }).join(' · ');
   }
@@ -961,13 +1006,21 @@ var JauseCore = (function () {
       r.n = Math.max(1, Math.min(9, parseInt(j.n, 10) || 1));
       return r;
     }).filter(function (j) { return j.b || FELDER.some(function (f) { return j[f[0]].length; }); });
-    var g = sortiert(s, 'getraenke', uniq(o.g).filter(function (id) { return gibt('getraenke', id); }));
-    var bb = sortiert(s, 'backbox', uniq(o.bb).filter(function (id) { return gibt('backbox', id); }));
-    return { items: items, g: g, bb: bb };
+    var r = { items: items };
+    // Extras: jede Sorte höchstens 9×, in der Reihenfolge der Liste
+    EXTRAS.forEach(function (e) {
+      var n = {}, l = [];
+      mengen(o[e[0]]).forEach(function (x) { if (gibt(e[1], x.id)) n['#' + x.id] = Math.min(MAX_STK, x.n); });
+      sortiert(s, e[1], Object.keys(n).map(function (k) { return k.slice(1); })).forEach(function (id) {
+        for (var i = 0; i < n['#' + id]; i++) l.push(id);
+      });
+      r[e[0]] = l;
+    });
+    return r;
   }
   function pruefBestellung(o) {
     for (var i = 0; i < o.items.length; i++) if (!o.items[i].b) return 'Bitte bei jeder Jause ein Brot wählen (Semmel oder Kornspitz).';
-    if (!o.items.length && !o.g.length && !o.bb.length) return 'Die Bestellung ist leer.';
+    if (!o.items.length && !hatExtras(o)) return 'Die Bestellung ist leer.';
     return '';
   }
 
@@ -1040,12 +1093,12 @@ var JauseCore = (function () {
     return { to: s.empfaenger || '', cc: s.cc || '', subject: fuell(s.betreff, s, d), body: L.join('\n'), stueck: n, zeilen: z };
   }
   function notiz(s, d, orders) {
-    var bb = extraZeilen(s, orders, 'bb', 'backbox'), g = extraZeilen(s, orders, 'g', 'getraenke');
-    if (!bb.length && !g.length) return { leer: true, text: '', bb: bb, g: g };
+    var bb = extraZeilen(s, orders, 'bb', 'backbox'), g = extraZeilen(s, orders, 'g', 'getraenke'), so = extraZeilen(s, orders, 'so', 'sonstiges');
+    if (!bb.length && !g.length && !so.length) return { leer: true, text: '', bb: bb, g: g, so: so };
     var L = ['Extra holen – ' + datumMittel(d), '(nicht bei ' + s.lieferant + ' bestellt)'];
-    if (bb.length) { L.push('', s.extraLaden + ':'); bb.forEach(function (x) { L.push('• ' + x.n + '× ' + x.text + ' – ' + x.wer); }); }
-    if (g.length) { L.push('', 'Getränke:'); g.forEach(function (x) { L.push('• ' + x.n + '× ' + x.text + ' – ' + x.wer); }); }
-    return { leer: false, text: L.join('\n'), bb: bb, g: g };
+    var teil = function (titel, l) { if (l.length) { L.push('', titel + ':'); l.forEach(function (x) { L.push('• ' + x.n + '× ' + x.text + ' – ' + x.wer); }); } };
+    teil(s.extraLaden, bb); teil('Getränke', g); teil('Sonstiges', so);
+    return { leer: false, text: L.join('\n'), bb: bb, g: g, so: so };
   }
 
   /* ---------- Abrechnung ---------- */
@@ -1198,13 +1251,13 @@ var JauseCore = (function () {
       alle.forEach(function (o) {
         if (orders[o.date]) orders[o.date].push(o);
         if (o.date < tag && arr(o.items).length && (!letzte[o.person] || o.date > letzte[o.person].date)) {
-          letzte[o.person] = { date: o.date, items: o.items, g: o.g, bb: o.bb };
+          letzte[o.person] = { date: o.date, items: o.items, g: o.g, bb: o.bb, so: arr(o.so) };
         }
       });
       var buch = store.ledger(), ich = personVon(a), haupt = hauptKassa(s);
       var st = {
         ok: true, v: VERSION, google: !!env.google, demo: !!env.demo,
-        features: { pin: true, holer: true, feedback: !!store.feedback },
+        features: { pin: true, holer: true, feedback: !!store.feedback, sonstiges: true, mengen: true },
         clock: c, heute: c.date, tag: tag, heuteOffen: offen, ampel: ampelVon(tag), holer: holerVon(tag),
         msBisSchluss: null,
         settings: oeffentlich(s), orders: orders, letzte: letzte,
@@ -1256,7 +1309,7 @@ var JauseCore = (function () {
         if (f) throw fehler(f);
         var alt = bestellungVon(store.orders(), a.date, a.person);
         if (alt && alt.settled) throw fehler('Diese Bestellung ist schon abgerechnet.');
-        store.putOrder({ date: a.date, person: p.id, items: o.items, g: o.g, bb: o.bb, updated: stempel(c), by: 'selbst', settled: '' });
+        store.putOrder({ date: a.date, person: p.id, items: o.items, g: o.g, bb: o.bb, so: o.so, updated: stempel(c), by: 'selbst', settled: '' });
         return zustand(a);
       });
     };
@@ -1278,17 +1331,21 @@ var JauseCore = (function () {
       return env.lock(function () {
         var s = S(); pruefCode(s, a);
         if (FUER_ALLE.indexOf(a.gruppe) < 0 && !(a.gruppe === 'brot' && istAdmin(a))) throw fehler('Hier kann man nichts hinzufügen.');
-        var nm = sauber(a.name, 28);
+        var t = emojiTeilen(a.name), nm = sauber(t.name, 28);
         if (nm.length < 2) throw fehler('Bitte einen Namen mit mindestens 2 Zeichen eingeben.');
         var l = s[a.gruppe], vorh = null;
         l.forEach(function (x) { if (String(x.name).toLowerCase() === nm.toLowerCase()) vorh = x; });
         if (vorh) {
-          if (vorh.aus) { delete vorh.aus; speichereEinst(s); }
+          var geaendert = false;
+          if (vorh.aus) { delete vorh.aus; geaendert = true; }
+          if (t.emoji && !vorh.emoji && ICONS.indexOf(vorh.icon) < 0) { vorh.emoji = t.emoji; geaendert = true; }
+          if (geaendert) speichereEinst(s);
           var st1 = zustand(a); st1.neuId = vorh.id; return st1;
         }
         if (aktiv(s, a.gruppe).length >= 40) throw fehler('Die Liste ist voll – der Admin kann aufräumen.');
-        var id = 'x' + env.id();
-        l.push({ id: id, name: nm, icon: '', preis: null, neu: true });
+        var id = 'x' + env.id(), neu = { id: id, name: nm, icon: '', preis: null, neu: true };
+        if (t.emoji) neu.emoji = t.emoji;
+        l.push(neu);
         speichereEinst(s);
         var st = zustand(a); st.neuId = id; return st;
       });
@@ -1342,9 +1399,9 @@ var JauseCore = (function () {
         var alt = bestellungVon(store.orders(), a.date, a.person);
         if (alt && alt.settled) throw fehler('Diese Bestellung ist schon abgerechnet.');
         var o = normBestellung(s, a.order, false);
-        if (!o.items.length && !o.g.length && !o.bb.length) { store.delOrder(a.date, a.person); return zustand(a); }
+        if (!o.items.length && !hatExtras(o)) { store.delOrder(a.date, a.person); return zustand(a); }
         var f = pruefBestellung(o); if (f) throw fehler(f);
-        store.putOrder({ date: a.date, person: p.id, items: o.items, g: o.g, bb: o.bb, updated: stempel(env.clock()), by: 'admin', settled: '' });
+        store.putOrder({ date: a.date, person: p.id, items: o.items, g: o.g, bb: o.bb, so: o.so, updated: stempel(env.clock()), by: 'admin', settled: '' });
         return zustand(a);
       });
     };
@@ -1390,7 +1447,9 @@ var JauseCore = (function () {
           var ids = {}, neu = [];
           arr(p[g]).forEach(function (x) {
             if (!x) return;
-            var nm = sauber(x.name, g === 'namen' ? 40 : 28); if (nm.length < 2) return;
+            // Emoji im Namen (z. B. „🍎 Apfel“) wird zum Bild der Sorte
+            var et = g === 'namen' ? { name: x.name, emoji: '' } : emojiTeilen(x.name);
+            var nm = sauber(et.name, g === 'namen' ? 40 : 28); if (nm.length < 2) return;
             var id = /^[a-z0-9_]{1,32}$/i.test(String(x.id || '')) ? String(x.id) : (g === 'namen' ? 'p' : 'x') + env.id();
             if (ids[id]) id = 'x' + env.id();
             ids[id] = 1;
@@ -1400,6 +1459,9 @@ var JauseCore = (function () {
               var pr = (x.preis === '' || x.preis === null || x.preis === undefined) ? null : zahl(x.preis);
               item.preis = (pr === null || isNaN(pr) || pr < 0 || pr > 200) ? null : round2(pr);
               item.icon = ICONS.indexOf(alt.icon) >= 0 ? alt.icon : '';
+              // Ohne Feld „emoji“ (ältere App) bleibt das bisherige Emoji; sonst zählt, was im Namen steht
+              var emo = et.emoji || (x.emoji === undefined ? String(alt.emoji || '') : emojiTeilen(x.emoji).emoji);
+              if (emo) item.emoji = emo;
             }
             neu.push(item);
           });
@@ -1638,7 +1700,7 @@ var JauseCore = (function () {
 
     // Kurzer Fingerabdruck der Bestellungen eines Tages: ändert sich, sobald jemand bestellt, ändert oder zurückzieht.
     function standVon(orders) {
-      var t = orders.map(function (o) { return o.person + ':' + JSON.stringify([o.items, o.g, o.bb]); }).sort().join('|'), h = 0;
+      var t = orders.map(function (o) { return o.person + ':' + JSON.stringify([o.items, o.g, o.bb].concat(arr(o.so).length ? [o.so] : [])); }).sort().join('|'), h = 0;
       for (var i = 0; i < t.length; i++) h = ((h << 5) - h + t.charCodeAt(i)) | 0;
       return orders.length + '-' + (h >>> 0).toString(36);
     }
@@ -1678,7 +1740,8 @@ var JauseCore = (function () {
   }
 
   return {
-    VERSION: VERSION, ICONS: ICONS, LISTEN: LISTEN, FUER_ALLE: FUER_ALLE, FELDER: FELDER, WK: WK, WT: WT,
+    VERSION: VERSION, ICONS: ICONS, LISTEN: LISTEN, FUER_ALLE: FUER_ALLE, FELDER: FELDER, EXTRAS: EXTRAS, MAX_STK: MAX_STK, WK: WK, WT: WT,
+    mengen: mengen, emojiTeilen: emojiTeilen, hatExtras: hatExtras,
     defaults: defaults, startBuchungen: startBuchungen, nachtraege: nachtraege, neueNachtraege: neueNachtraege, mitStandard: mitStandard, oeffentlich: oeffentlich, clone: clone, arr: arr,
     zahl: zahl, round2: round2, euro: euro, pad: pad,
     istDatum: istDatum, istZeit: istZeit, plusTage: plusTage, wochentag: wochentag,
@@ -1715,6 +1778,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
   function ini(n) { var w = String(n || '?').trim().split(/\s+/); return ((w[0] || '?').charAt(0) + (w.length > 1 ? w[w.length - 1].charAt(0) : '')).toUpperCase(); }
   function ic(id) { return '<svg class="ic" aria-hidden="true"><use href="#i-' + id + '"/></svg>'; }
   function fic(x, big) {
+    if (x && x.emoji) return '<span class="' + (big ? 'bi' : 'fi') + ' emo" aria-hidden="true">' + esc(x.emoji) + '</span>';
     if (x && x.icon && C.ICONS.indexOf(x.icon) >= 0) return '<svg class="' + (big ? 'bi' : 'fi') + '" viewBox="0 0 48 48" aria-hidden="true"><use href="#f-' + x.icon + '"/></svg>';
     var n = x && x.name ? x.name : '?';
     return '<span class="' + (big ? 'bi' : 'fi') + ' cb" style="--h:' + hue(n) + '" aria-hidden="true">' + esc(n.charAt(0).toUpperCase()) + '</span>';
@@ -1904,10 +1968,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
   var ITEM_F = C.FELDER.map(function (f) { return f[0]; });
   function leereJause() { var j = { b: '' }; ITEM_F.forEach(function (f) { j[f] = []; }); j.n = 1; return j; }
   function voll(j) { var r = leereJause(); r.b = j.b || ''; ITEM_F.forEach(function (f) { r[f] = clone(j[f] || []); }); r.n = j.n || 1; return r; }
-  function leer() { return { items: [leereJause()], g: [], bb: [] }; }
+  function leer() { return { items: [leereJause()], g: [], bb: [], so: [] }; }
   function ausOrder(o) {
     if (!o) return leer();
-    var d = { items: (o.items || []).map(voll), g: clone(o.g || []), bb: clone(o.bb || []) };
+    var d = { items: (o.items || []).map(voll), g: clone(o.g || []), bb: clone(o.bb || []), so: clone(o.so || []) };
     if (!d.items.length) d.items = [leereJause()];
     return d;
   }
@@ -2110,19 +2174,28 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     return '<article class="card holer">' + ic('cart') + '<div class="grow"><b>Gehst du ' + wann + ' Jause holen?</b><small>Dann steht oben für alle: „' + esc(C.ampelTitel('ja', st.tag, st.heute, C.personName(S(), p))) + '“</small></div>' +
       '<button class="btn ks" data-a="holen-ich">Ich gehe</button></article>';
   }
-  var BSP = { belag: 'z. B. Speck', kaese: 'z. B. Emmentaler', gemuese: 'z. B. Radieschen', saucen: 'z. B. Cocktailsauce', getraenke: 'z. B. Almdudler', backbox: 'z. B. Mohnflesserl' };
+  var BSP = { belag: 'z. B. Speck', kaese: 'z. B. Emmentaler', gemuese: 'z. B. Radieschen', saucen: 'z. B. Cocktailsauce', getraenke: 'z. B. Almdudler', backbox: 'z. B. Mohnflesserl', sonstiges: 'z. B. Apfel \uD83C\uDF4E' };
   function chips(k, feld, gruppe, sel, i, keins) {
     var s = S(), ii = i == null ? '' : String(i), h = '<div class="chips">';
+    // Extras mit Anzahl (nur mit dem neuen Google-Code – der alte würde die Anzahl verlieren)
+    var mz = i == null && feat('mengen');
     if (keins) h += '<button class="chip none' + (sel.length ? '' : ' on') + '" data-a="keins" data-k="' + k + '" data-f="' + feld + '" aria-pressed="' + !sel.length + '">' + ic('none') + '<span>' + esc(keins) + '</span></button>';
     var l = C.aktiv(s, gruppe).slice();
-    sel.forEach(function (id) { var x = C.finde(s, gruppe, id); if (x && x.aus) l.push(x); });
+    C.mengen(sel).forEach(function (m) { var x = C.finde(s, gruppe, m.id); if (x && x.aus) l.push(x); });
     l.forEach(function (x) {
-      var on = sel.indexOf(x.id) >= 0;
-      h += '<button class="chip' + (on ? ' on' : '') + '" data-a="tog" data-k="' + k + '" data-f="' + feld + '" data-i="' + ii + '" data-id="' + esc(x.id) + '" aria-pressed="' + on + '">' + fic(x) + '<span>' + esc(x.name) + '</span></button>';
+      var on = sel.indexOf(x.id) >= 0, d = '" data-k="' + k + '" data-f="' + feld + '" data-i="' + ii + '" data-id="' + esc(x.id) + '"';
+      if (mz && on) {
+        var n = C.mengen(sel.filter(function (y) { return y === x.id; }))[0].n;
+        h += '<span class="chip on mz" role="group" aria-label="' + esc(x.name) + '">' + fic(x) + '<span>' + esc(x.name) + '</span>' +
+          '<span class="mz-s"><button data-a="ex-' + d + ' aria-label="' + esc(x.name + (n > 1 ? ': eins weniger' : ': wieder weg')) + '">' + ic('minus') + '</button>' +
+          '<b aria-live="polite">' + n + '</b><button data-a="ex+' + d + ' aria-label="' + esc(x.name + ': eins mehr') + '"' + (n >= C.MAX_STK ? ' aria-disabled="true"' : '') + '>' + ic('plus') + '</button></span></span>';
+        return;
+      }
+      h += '<button class="chip' + (on ? ' on' : '') + '" data-a="' + (mz ? 'ex+' : 'tog') + d + ' aria-pressed="' + on + '">' + fic(x) + '<span>' + esc(x.name) + '</span></button>';
     });
     var offen = A.neu && A.neu.k === k && A.neu.g === gruppe && A.neu.i === ii;
     if (offen) {
-      h += '<form class="chip-new" data-f="neu"><input id="neuIn" maxlength="28" placeholder="' + esc(BSP[gruppe] || '') + '" autocomplete="off" enterkeyhint="done" aria-label="Neue Auswahl">' +
+      h += '<form class="chip-new" data-f="neu"><input id="neuIn" maxlength="34" placeholder="' + esc(BSP[gruppe] || '') + '" autocomplete="off" enterkeyhint="done" aria-label="Neue Auswahl">' +
         '<button class="mini ks" aria-label="Hinzufügen">' + ic('check') + '</button><button type="button" class="mini" data-a="neu-x" aria-label="Abbrechen">' + ic('x') + '</button></form>';
     } else {
       h += '<button class="chip add" data-a="neu" data-k="' + k + '" data-g="' + gruppe + '" data-i="' + ii + '">' + ic('plus') + '<span>Neu</span></button>';
@@ -2149,15 +2222,16 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     if (E.d.items.length < 6) h += '<button class="add-j" data-a="j-neu" data-k="' + k + '">' + ic('plus') + 'Noch eine Jause (andere Sorte)</button>';
     h += '<article class="card"><div class="jz-h"><h2>Extra</h2><span class="pill">kommt nicht in die Mail</span></div>' +
       '<p class="sub">Wird extra geholt – nicht bei ' + esc(s.lieferant) + ' bestellt.</p>' +
-      '<p class="lbl">Getränk</p>' + chips(k, 'g', 'getraenke', E.d.g, null, 'Nicht erwünscht') +
-      '<p class="lbl">Von der ' + esc(s.extraLaden) + '</p>' + chips(k, 'bb', 'backbox', E.d.bb, null, 'Nichts') + '</article>';
+      '<p class="lbl">' + (feat('mengen') ? 'Getränke' : 'Getränk') + '</p>' + chips(k, 'g', 'getraenke', E.d.g, null, 'Nicht erwünscht') +
+      '<p class="lbl">Von der ' + esc(s.extraLaden) + '</p>' + chips(k, 'bb', 'backbox', E.d.bb, null, 'Nichts') +
+      (feat('sonstiges') ? '<p class="lbl">Sonstiges</p>' + chips(k, 'so', 'sonstiges', E.d.so || [], null, 'Nichts') : '') + '</article>';
     return h;
   }
   function renderBar() {
     var bar = $('#bar');
     if (A.tab !== 'bestellen' || !A.st || !meOk() || A.pick || A.needCode || gesperrt()) { bar.hidden = true; document.body.classList.remove('has-bar'); return; }
     var s = S(), E = A.ed.me, o = C.normBestellung(s, E.d, false), saved = orderVon(E.date, A.me), dirty = isDirty('me');
-    var n = C.stueck(o), ex = o.g.length + o.bb.length, leerO = !o.items.length && !ex;
+    var n = C.stueck(o), ex = o.g.length + o.bb.length + o.so.length, leerO = !o.items.length && !ex;
     var titel = n ? n + (n === 1 ? ' Jause' : ' Jausen') : (ex ? 'Nur Extras' : 'Noch nichts gewählt');
     var sub = [C.bestellText(s, o), C.extrasText(s, o)].filter(Boolean).join(' · ');
     var pr = C.bestellPreis(s, o), btn;
@@ -2194,7 +2268,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     }
     var z = C.zeilen(s, os), no = C.notiz(s, d, os), n = 0, ex = 0;
     z.forEach(function (x) { n += x.n; });
-    no.bb.concat(no.g).forEach(function (x) { ex += x.n; });
+    no.bb.concat(no.g, no.so).forEach(function (x) { ex += x.n; });
     h += '<div class="stats"><div class="stat"><b>' + n + '</b><span>' + (n === 1 ? 'Jause' : 'Jausen') + '</span></div><div class="stat"><b>' + os.length + '</b><span>Personen</span></div><div class="stat"><b>' + ex + '</b><span>Extras</span></div></div>';
     if (z.length) {
       h += '<article class="bon"><h2>' + ic('bon') + 'Für ' + esc(s.lieferant) + '</h2><p class="meta">' + esc(C.datumLang(d)) + ' · ' + (offen ? 'Bestellungen laufen noch' : 'Bestellung ist fix') + '</p>' +
@@ -2203,7 +2277,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     }
     if (!no.leer) {
       var grp = function (titel, l) { return l.length ? '<p class="lbl">' + esc(titel) + '</p>' + l.map(function (x) { return '<div class="bl"><span class="q">' + x.n + '×</span><span class="t">' + esc(x.text) + '</span><span class="w">' + esc(x.wer) + '</span></div>'; }).join('') : ''; };
-      h += '<article class="bon"><h2>' + ic('cart') + 'Extra holen</h2><p class="meta">Nicht bei ' + esc(s.lieferant) + ' – wird extra geholt</p>' + grp(s.extraLaden, no.bb) + grp('Getränke', no.g) + '</article>';
+      h += '<article class="bon"><h2>' + ic('cart') + 'Extra holen</h2><p class="meta">Nicht bei ' + esc(s.lieferant) + ' – wird extra geholt</p>' + grp(s.extraLaden, no.bb) + grp('Getränke', no.g) + grp('Sonstiges', no.so) + '</article>';
     }
     h += '<article class="card"><h2>Wer hat was?</h2><div class="ppl" style="margin-top:8px">' + os.map(function (o) {
       var et = C.extrasText(s, o);
@@ -2243,7 +2317,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     var h = '<section class="hello"><div class="grow"><h1>Schuldenliste</h1><p>' + (ks.length ? 'Du zahlst bei dem, der die Jause geholt hat.' : 'Was jeder bei der Jausenkassa offen hat.') + '</p></div></section>';
     h += kassaKarte() + meineSchulden(ks);
     if (ks.length) {
-      h += '<div class="seg" role="tablist" style="flex-wrap:wrap">' + ['alle'].concat(ks).map(function (k) {
+      h += '<div class="seg wrap" role="tablist">' + ['alle'].concat(ks).map(function (k) {
         var on = k === sel;
         return '<button role="tab" data-a="kassa-sel" data-k="' + esc(k) + '" class="' + (on ? 'on' : '') + '" aria-selected="' + on + '">' + (k === 'alle' ? 'Alle' : 'bei ' + esc(vn(k))) + '</button>';
       }).join('') + '</div>';
@@ -2332,7 +2406,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     var st = A.st, s = S();
     if (!st.admin) return vLogin();
     var ad = st.admin, mt = adminTag(), os = st.orders[mt] || [], m = C.mail(sVoll(), mt, os), no = C.notiz(s, mt, os), h = '';
-    var ex = 0; no.bb.concat(no.g).forEach(function (x) { ex += x.n; });
+    var ex = 0; no.bb.concat(no.g, no.so).forEach(function (x) { ex += x.n; });
     h += '<section class="hello"><div class="grow"><h1>Admin</h1><p>Mail, Abrechnung und Kassa.</p></div><button class="link" data-a="logout">Abmelden</button></section>';
     h += altCodeHinweis();
     h += ampelKarte();
@@ -2371,7 +2445,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     var menu = [
       ['mail', 'Mail & ' + s.lieferant, ad.empfaenger || 'Adresse fehlt noch'],
       ['zeiten', 'Zeiten & Tage', (s.abholung ? 'Abholung ' + C.uhr(s.abholung) + ' · ' : '') + tage],
-      ['sortiment', 'Brot, Belag & Preise', 'Auswahl und Preise für die Abrechnung'],
+      ['sortiment', 'Brot, Belag & Preise', feat('sonstiges') ? 'Auswahl, Getränke, Sonstiges und Preise' : 'Auswahl und Preise für die Abrechnung'],
       ['namen', 'Namen', C.aktiv(s, 'namen').length + ' Personen'],
       feat('holer') ? ['holer', 'Jausenholer', kassen().length ? kassen().map(function (p) { return C.kurzName(s, p); }).join(', ') : 'noch niemand – eine gemeinsame Kassa'] : null,
       feat('pin') ? ['pins', 'Persönliche PIN', s.pinAktiv === false ? 'aus' : (st.pins || []).length + ' von ' + C.aktiv(s, 'namen').length + ' haben eine PIN'] : null,
@@ -2547,7 +2621,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
       return '<button class="chk' + (st.sel[t.date] ? ' on' : '') + '" data-a="abr-tag" data-d="' + t.date + '" aria-pressed="' + !!st.sel[t.date] + '"><i>' + ic('check') + '</i><span class="grow">' + esc(tagLang(t.date)) + (t.holer && ks.length ? '<br><span class="hint">' + esc(vn(t.holer)) + ' hat geholt</span>' : '') + '</span><span class="hint">' + jausen(stueckSumme(t.orders)) + '</span></button>';
     }).join('') + '</div>';
     if (st.q !== 'kassa' && ks.length) {
-      h += '<div><p class="lbl" style="margin-top:0">Wer hat bezahlt? <small>dort landen die Schulden</small></p><div class="seg" style="flex-wrap:wrap">' + ks.map(function (k) {
+      h += '<div><p class="lbl" style="margin-top:0">Wer hat bezahlt? <small>dort landen die Schulden</small></p><div class="seg wrap">' + ks.map(function (k) {
         var on = st.bei === k;
         return '<button data-a="abr-kassa" data-k="' + esc(k) + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + esc(C.kurzName(s, k)) + '</button>';
       }).join('') + '</div></div>';
@@ -2577,7 +2651,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     var st = SH.state, s = S(), ks = kassen();
     var h = '<div class="seg"><button data-a="buch-art" data-v="zahlung" class="' + (st.art === 'zahlung' ? 'on' : '') + '">Zahlung erhalten<small>Geld bekommen</small></button><button data-a="buch-art" data-v="schuld" class="' + (st.art === 'schuld' ? 'on' : '') + '">Schuld eintragen<small>z. B. ' + esc(s.extraLaden) + '</small></button></div>';
     if (st.q !== 'kassa' && ks.length) {
-      h += '<div><p class="lbl" style="margin-top:0">Welche Kassa?</p><div class="seg" style="flex-wrap:wrap">' + ks.map(function (k) {
+      h += '<div><p class="lbl" style="margin-top:0">Welche Kassa?</p><div class="seg wrap">' + ks.map(function (k) {
         var on = st.bei === k;
         return '<button data-a="buch-kassa" data-k="' + esc(k) + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">bei ' + esc(vn(k)) + '</button>';
       }).join('') + '</div></div>';
@@ -2591,7 +2665,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
   }
 
   /* Einstellungen */
-  var GRUPPEN = [['brot', 'Brot'], ['belag', 'Belag'], ['kaese', 'Käse'], ['gemuese', 'Gemüse'], ['saucen', 'Saucen'], ['getraenke', 'Getränke'], ['backbox', 'Extra-Laden']];
+  var GRUPPEN = [['brot', 'Brot'], ['belag', 'Belag'], ['kaese', 'Käse'], ['gemuese', 'Gemüse'], ['saucen', 'Saucen'], ['getraenke', 'Getränke'], ['backbox', 'Extra-Laden'], ['sonstiges', 'Sonstiges']];
+  // „Sonstiges“ gibt es erst mit dem neuen Google-Code
+  function gruppen() { return GRUPPEN.filter(function (g) { return g[0] !== 'sonstiges' || feat('sonstiges'); }); }
   function feld(key, label, wert, art, hint) {
     var inp = art === 'area' ? '<textarea data-in="set-f" data-key="' + key + '" rows="3">' + esc(wert) + '</textarea>'
       : '<input data-in="set-f" data-key="' + key + '" type="' + (art || 'text') + '" value="' + esc(wert) + '"' + (art === 'email' ? ' inputmode="email" autocapitalize="none"' : '') + '>';
@@ -2613,11 +2689,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
       }).join('') + '</div></div><p class="hint">An anderen Tagen kann niemand bestellen und es kommt kein Entwurf.</p>';
     } else if (st.s === 'sortiment') {
       var g = st.g;
-      h += '<div class="seg" style="flex-wrap:wrap">' + GRUPPEN.map(function (x) { return '<button data-a="srt-g" data-g="' + x[0] + '" class="' + (g === x[0] ? 'on' : '') + '">' + esc(x[0] === 'backbox' ? S().extraLaden : x[1]) + '</button>'; }).join('') + '</div>';
-      var mitPreis = g !== 'getraenke' && g !== 'backbox';
-      h += '<p class="hint">' + (mitPreis ? 'Preis ist optional. Brot + Belag + Käse (+ Gemüse und Saucen, wenn sie etwas kosten) ergeben den Preis einer Jause – damit teilt die Abrechnung genau auf.' : 'Diese Sachen kommen nicht in die Mail, nur in die Abhol-Notiz.') + '</p>';
+      h += '<div class="seg wrap">' + gruppen().map(function (x) { return '<button data-a="srt-g" data-g="' + x[0] + '" class="' + (g === x[0] ? 'on' : '') + '">' + esc(x[0] === 'backbox' ? S().extraLaden : x[1]) + '</button>'; }).join('') + '</div>';
+      var mitPreis = g !== 'getraenke' && g !== 'backbox' && g !== 'sonstiges';
+      h += '<p class="hint">' + (mitPreis ? 'Preis ist optional. Brot + Belag + Käse (+ Gemüse und Saucen, wenn sie etwas kosten) ergeben den Preis einer Jause – damit teilt die Abrechnung genau auf.' : 'Diese Sachen kommen nicht in die Mail, nur in die Abhol-Notiz.') +
+        (feat('sonstiges') ? ' Ein Emoji vor dem Namen wird zum Bild, z. B. „\uD83C\uDF4E Apfel“.' : '') + '</p>';
       h += '<div>' + v[g].map(function (x, i) {
-        return '<div class="ed-row' + (mitPreis ? '' : ' nopreis') + '"><input data-in="srt-n" data-i="' + i + '" value="' + esc(x.name) + '" maxlength="28" aria-label="Name">' +
+        return '<div class="ed-row' + (mitPreis ? '' : ' nopreis') + '"><input data-in="srt-n" data-i="' + i + '" value="' + esc(x.name) + '" maxlength="34" aria-label="Name">' +
           (mitPreis ? '<span class="money"><input data-in="srt-p" data-i="' + i + '" inputmode="decimal" value="' + esc(x.preis == null ? '' : fmt(x.preis)) + '" placeholder="–" aria-label="Preis"></span>' : '') +
           '<button class="mini" data-a="srt-x" data-i="' + i + '" aria-label="Entfernen">' + ic('trash') + '</button></div>';
       }).join('') + '</div><button class="add-j" data-a="srt-add">' + ic('plus') + 'Hinzufügen</button>';
@@ -2638,7 +2715,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
         return '<button class="chk' + (on ? ' on' : '') + '" data-a="hol-tog" data-p="' + esc(p.id) + '" aria-pressed="' + on + '"><i>' + ic('check') + '</i><span class="grow">' + esc(p.name) + '</span></button>';
       }).join('') + '</div>';
       if (v.holer.length) {
-        h += '<div><p class="lbl" style="margin-top:0">Die Schulden von früher gehören zu</p><div class="seg" style="flex-wrap:wrap">' + v.holer.map(function (p) {
+        h += '<div><p class="lbl" style="margin-top:0">Die Schulden von früher gehören zu</p><div class="seg wrap">' + v.holer.map(function (p) {
           var on = v.hauptKassa === p;
           return '<button data-a="hol-haupt" data-p="' + esc(p) + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + esc(C.kurzName(S(), p)) + '</button>';
         }).join('') + '</div><p class="hint" style="margin-top:8px">Alles, was vor den Jausenholern gebucht wurde, zählt zu dieser Kassa.</p></div>';
@@ -2653,7 +2730,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
       if (ohne.length) h += '<p class="hint">Noch ohne PIN: ' + esc(ohne.map(function (p) { return C.kurzName(S(), p.id); }).join(', ')) + '</p>';
     } else if (st.s === 'demo') {
       var u = DEMO.getUhr();
-      h += '<p>Nur in der Vorschau: Uhrzeit vorstellen, um Bestellschluss und Mail zu testen.</p><div class="seg" style="flex-wrap:wrap">' + [['', 'Echte Zeit'], ['06:30', '6:30'], ['07:40', '7:40'], ['07:50', '7:50'], ['10:00', '10:00']].map(function (x) {
+      h += '<p>Nur in der Vorschau: Uhrzeit vorstellen, um Bestellschluss und Mail zu testen.</p><div class="seg wrap">' + [['', 'Echte Zeit'], ['06:30', '6:30'], ['07:40', '7:40'], ['07:50', '7:50'], ['10:00', '10:00']].map(function (x) {
         return '<button data-a="demo-uhr" data-v="' + x[0] + '" class="' + (u === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
       }).join('') + '</div><button class="btn red" data-a="demo-reset">' + ic('refresh') + 'Vorschau-Daten zurücksetzen</button>';
     }
@@ -2683,6 +2760,27 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     rerender(k);
   };
   ACT.keins = function (el) { A.ed[el.dataset.k].d[el.dataset.f] = []; rerender(el.dataset.k); };
+  // Extras: + und − ändern die Anzahl (dieselbe ID mehrmals in der Liste)
+  ACT['ex+'] = function (el) {
+    var l = extraListe(el), id = el.dataset.id, f = document.activeElement === el;
+    if (l.filter(function (x) { return x === id; }).length >= C.MAX_STK) return;
+    l.push(id); rerender(el.dataset.k);
+    if (f) fokusAuf(el, ['ex+', 'ex-']);
+  };
+  ACT['ex-'] = function (el) {
+    var l = extraListe(el), id = el.dataset.id, p = l.lastIndexOf(id), f = document.activeElement === el;
+    if (p >= 0) l.splice(p, 1);
+    rerender(el.dataset.k);
+    if (f) fokusAuf(el, ['ex-', 'ex+']);
+  };
+  function extraListe(el) { var d = A.ed[el.dataset.k].d; return d[el.dataset.f] || (d[el.dataset.f] = []); }
+  // Nach dem Neuzeichnen den Fokus wieder auf den passenden Knopf (Tastatur, Bildschirmleser)
+  function fokusAuf(el, aktionen) {
+    for (var i = 0; i < aktionen.length; i++) {
+      var b = document.querySelector('[data-a="' + aktionen[i] + '"][data-k="' + el.dataset.k + '"][data-f="' + el.dataset.f + '"][data-id="' + CSS.escape(el.dataset.id) + '"]');
+      if (b && !b.disabled) { b.focus(); return; }
+    }
+  }
   ACT['n+'] = function (el) { var j = A.ed[el.dataset.k].d.items[+el.dataset.i]; j.n = Math.min(9, j.n + 1); rerender(el.dataset.k); };
   ACT['n-'] = function (el) { var j = A.ed[el.dataset.k].d.items[+el.dataset.i]; j.n = Math.max(1, j.n - 1); rerender(el.dataset.k); };
   ACT['j-neu'] = function (el) { A.ed[el.dataset.k].d.items.push(leereJause()); rerender(el.dataset.k); };
@@ -2721,7 +2819,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
   ACT['sh-tag'] = function (el) { SH.state.d = el.dataset.d; if (SH.state.step === 'ed') SH.state.step = 'wer'; drawSheet(); };
   ACT.logout = function () { run('logout', {}).then(function () { A.token = null; LS.del('jause.token'); render(); }); };
   ACT.mailsheet = function () { openSheet({ title: 'Mail an ' + S().lieferant, state: { d: adminTag() }, body: mailBody, foot: mailFoot }); };
-  ACT.notizsheet = function () { openSheet({ title: 'Abhol-Notiz', sub: 'Getränke und ' + S().extraLaden, state: { d: adminTag() }, body: notizBody, foot: notizFoot }); };
+  ACT.notizsheet = function () { openSheet({ title: 'Abhol-Notiz', sub: feat('sonstiges') ? 'Getränke, ' + S().extraLaden + ' und Sonstiges' : 'Getränke und ' + S().extraLaden, state: { d: adminTag() }, body: notizBody, foot: notizFoot }); };
   ACT.entwurf = function () { run('entwurf', { date: SH.state.d }); };
   ACT.kopier = function (el) {
     var t = el.dataset.t;
@@ -2745,7 +2843,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
   ACT['fuer-del'] = function () {
     var E = A.ed.adm;
     frage('Bestellung löschen?', 'Die Bestellung von ' + C.personName(S(), E.person) + ' für ' + tagLang(E.date) + ' wird gelöscht.', 'Löschen', function () {
-      run('adminBestellen', { person: E.person, date: E.date, order: { items: [], g: [], bb: [] } }).then(function (r) { if (r && SH) { SH.state.step = 'wer'; drawSheet(); toast('Gelöscht.'); } });
+      run('adminBestellen', { person: E.person, date: E.date, order: { items: [], g: [], bb: [], so: [] } }).then(function (r) { if (r && SH) { SH.state.step = 'wer'; drawSheet(); toast('Gelöscht.'); } });
     }, true);
   };
   ACT.abrechnen = function (el) {
@@ -2811,7 +2909,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     var v = { lieferant: s.lieferant, empfaenger: ad.empfaenger || '', cc: ad.cc || '', betreff: s.betreff, anrede: s.anrede, einleitung: s.einleitung, schluss: s.schluss, signatur: s.signatur, firma: s.firma, team: s.team, extraLaden: s.extraLaden, namenInMail: s.namenInMail,
       bestellschluss: s.bestellschluss, abholung: s.abholung || '', bestelltage: s.bestelltage.slice(), zugangscode: ad.zugangscode || '', neu: '', neu2: '',
       holer: kassen().slice(), hauptKassa: A.st.hauptKassa || '', pinAktiv: s.pinAktiv !== false };
-    GRUPPEN.forEach(function (g) { v[g[0]] = C.aktiv(s, g[0]).map(function (x) { return { id: x.id, name: x.name, preis: x.preis == null ? null : x.preis }; }); });
+    // Emoji steht vorne im Namen; „emoji: ''“ sagt dem Google-Teil: es zählt, was im Namen steht
+    gruppen().forEach(function (g) { v[g[0]] = C.aktiv(s, g[0]).map(function (x) { return { id: x.id, name: (x.emoji ? x.emoji + ' ' : '') + x.name, emoji: '', preis: x.preis == null ? null : x.preis }; }); });
     v.namen = C.aktiv(s, 'namen').map(function (x) { return { id: x.id, name: x.name }; });
     closeSheet();
     openSheet({ title: SET_TITEL[was] || 'Einstellungen', state: { s: was, v: v, g: 'belag' }, body: setBody, foot: setFoot });
@@ -2819,7 +2918,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
   ACT['set-tag'] = function (el) { var l = SH.state.v.bestelltage, t = +el.dataset.t, p = l.indexOf(t); if (p >= 0) l.splice(p, 1); else l.push(t); l.sort(); drawSheet(); };
   ACT['srt-g'] = function (el) { SH.state.g = el.dataset.g; drawSheet(); };
   ACT['srt-x'] = function (el) { SH.state.v[SH.state.g].splice(+el.dataset.i, 1); drawSheet(); };
-  ACT['srt-add'] = function () { SH.state.v[SH.state.g].push({ id: '', name: '', preis: null }); drawSheet(); var r = document.querySelectorAll('[data-in="srt-n"]'); if (r.length) r[r.length - 1].focus(); };
+  ACT['srt-add'] = function () { SH.state.v[SH.state.g].push({ id: '', name: '', emoji: '', preis: null }); drawSheet(); var r = document.querySelectorAll('[data-in="srt-n"]'); if (r.length) r[r.length - 1].focus(); };
   ACT['nam-x'] = function (el) { SH.state.v.namen.splice(+el.dataset.i, 1); drawSheet(); };
   ACT['nam-add'] = function () { SH.state.v.namen.push({ id: '', name: '' }); drawSheet(); var r = document.querySelectorAll('[data-in="nam-n"]'); if (r.length) r[r.length - 1].focus(); };
   ACT['code-neu'] = function () {
@@ -2837,7 +2936,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     }
     if (st.s === 'mail') patch = { lieferant: v.lieferant, empfaenger: v.empfaenger, cc: v.cc, betreff: v.betreff, anrede: v.anrede, einleitung: v.einleitung, schluss: v.schluss, signatur: v.signatur, firma: v.firma, team: v.team, extraLaden: v.extraLaden, namenInMail: v.namenInMail };
     else if (st.s === 'zeiten') patch = { bestellschluss: v.bestellschluss, abholung: v.abholung, bestelltage: v.bestelltage };
-    else if (st.s === 'sortiment') { patch = {}; GRUPPEN.forEach(function (g) { patch[g[0]] = v[g[0]].filter(function (x) { return String(x.name).trim(); }); }); }
+    else if (st.s === 'sortiment') { patch = {}; gruppen().forEach(function (g) { patch[g[0]] = v[g[0]].filter(function (x) { return String(x.name).trim(); }); }); }
     else if (st.s === 'namen') patch = { namen: v.namen.filter(function (x) { return String(x.name).trim(); }) };
     else if (st.s === 'code') patch = { zugangscode: v.zugangscode };
     else if (st.s === 'holer') patch = { holer: v.holer, hauptKassa: v.hauptKassa };
@@ -2918,7 +3017,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = JauseCore;
     if (!v || !n) return;
     run('neueOption', { gruppe: n.g, name: v }).then(function (r) {
       if (!r) return;
-      var E = A.ed[n.k], f = { belag: 'bl', kaese: 'ks', gemuese: 'gm', saucen: 'sc', getraenke: 'g', backbox: 'bb' }[n.g];
+      var E = A.ed[n.k], f = { belag: 'bl', kaese: 'ks', gemuese: 'gm', saucen: 'sc', getraenke: 'g', backbox: 'bb', sonstiges: 'so' }[n.g];
       if (E && f) { var l = ITEM_F.indexOf(f) >= 0 ? E.d.items[+n.i][f] : E.d[f]; if (l && l.indexOf(r.neuId) < 0) l.push(r.neuId); }
       A.neu = null; rerender(n.k);
       toast('„' + v + '“ ist jetzt für alle auswählbar.');
