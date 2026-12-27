@@ -1,41 +1,44 @@
-// Kontrast aller sichtbaren Texte gegen ihren wirklichen Hintergrund: alle Farben, hell und dunkel, auch von Hand umgestellt.
-// Auf dem Abendhimmel zählt die ungünstigste Farbe im Verlauf. Schrift auf Fotos kann das hier nicht messen.
+// Kontrast aller sichtbaren Texte in allen drei Looks. Auf Flächen wird gegen die wirkliche Hintergrundfarbe gerechnet.
+// Liegt Schrift auf einem Foto oder Verlauf, wird die Seite ohne Schrift fotografiert und nachgemessen: Es zählt die Stelle, an der es fast am schlechtesten ist (95 %).
 const { chromium, adresse, server } = require('./funktion.js');
 const messen = () => {
   const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d', { willReadFrequently: true });
   const rgba = s => { g.clearRect(0, 0, 1, 1); g.fillStyle = s; g.fillRect(0, 0, 1, 1); return [...g.getImageData(0, 0, 1, 1).data]; };
   const L = f => { const l = f.slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * l[0] + .7152 * l[1] + .0722 * l[2]; }, K = (a, b) => (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
-  const schlecht = {}; let n = 0;
-  for (const e of document.querySelectorAll('body *')) {
+  const foto = '.kino .kopf:has(+main .held), .kino .held .text, .kino .plakat .schild, .kino .erinnerung .schild, .hell .held :is(h1,h2), .kino .wort, .sichern', schlecht = {}, bilder = []; let n = 0;
+  for (const e of (document.querySelector('dialog[open]') || document.body).querySelectorAll('*')) {
     const eigen = [...e.childNodes].filter(x => x.nodeType === 3).map(x => x.data).join(''), platz = e.matches('input:not([type=checkbox],[type=range],[type=file]),textarea') && (e.value || e.placeholder), k = e.getBoundingClientRect(), mx = k.x + k.width / 2, my = k.y + k.height / 2;
     if (e.matches('.stempel') || !(/[\p{L}\d]/u.test(eigen) || platz) || !e.offsetWidth || e.closest('.sr,noscript') || e.closest('dialog:not([open])') || e.disabled) continue;
-    let h = e, gruende = null;
+    const s = getComputedStyle(e, platz && !e.value ? '::placeholder' : null), px = parseFloat(s.fontSize), grenze = px >= 24 || px >= 18.66 && +s.fontWeight >= 700 ? 3 : 4.5, was = e.tagName + '.' + (typeof e.className === 'string' ? e.className : '') + ' „' + (eigen || platz).trim().slice(0, 22) + '“';
+    let h = e, grund = null, halb = [];
     while (h) {
-      const s = getComputedStyle(h), bild = s.backgroundImage, r = h.getBoundingClientRect(); if (h !== document.body && h !== document.documentElement && (mx < r.left || mx > r.right || my < r.top || my > r.bottom)) { h = h.parentElement; continue; } // steht außerhalb, z. B. „heute“ über dem Strich
-      if (bild !== 'none') { gruende = (bild.match(/rgba?\([^)]+\)/g) || []).map(rgba); break; }
-      const q = rgba(s.backgroundColor); if (q[3] > 250) { gruende = [q]; break; } h = h.parentElement;
+      const s = getComputedStyle(h), r = h.getBoundingClientRect(); if (h !== document.body && h !== document.documentElement && (mx < r.left || mx > r.right || my < r.top || my > r.bottom)) { h = h.parentElement; continue; } // steht außerhalb, z. B. „heute“ über dem Strich
+      const q = rgba(s.backgroundColor); if (q[3] > 250) { grund = q; break; } if (q[3] > 5) halb.push(q); if (h.matches(foto)) break; h = h.parentElement;
     }
-    if (!gruende || !gruende.length || gruende.some(q => q[3] < 250)) continue;
-    const s = getComputedStyle(e, platz && !e.value ? '::placeholder' : null), v = L(rgba(s.color)), wert = Math.min(...gruende.map(q => K(v, L(q)))), px = parseFloat(s.fontSize), gross = px >= 24 || px >= 18.66 && +s.fontWeight >= 700; n++;
-    if (wert < (gross ? 3 : 4.5)) schlecht[e.tagName + '.' + (typeof e.className === 'string' ? e.className : '') + ' „' + (eigen || platz).trim().slice(0, 22) + '“'] = +wert.toFixed(2);
+    if (!grund) { const r = document.createRange(); r.selectNodeContents(e); const t = r.getBoundingClientRect(); bilder.push({ x: t.x, y: t.y + scrollY, w: t.width, h: t.height, farbe: L(rgba(s.color)), grenze, was }); continue; }
+    for (const q of halb.reverse()) grund = grund.map((v, i) => i < 3 ? v + (q[i] - v) * q[3] / 255 : 255);
+    const wert = K(L(rgba(s.color)), L(grund)); n++; if (wert < grenze) schlecht[was] = +wert.toFixed(2);
   }
-  return [n, schlecht];
+  return [n, schlecht, bilder];
+};
+/* Bild der Seite ohne Schrift auswerten */
+const nachmessen = async ([daten, l]) => {
+  const b = await createImageBitmap(await (await fetch('data:image/png;base64,' + daten)).blob()), c = document.createElement('canvas'); c.width = b.width; c.height = b.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0);
+  const lin = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }, K = (a, b) => (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+  return l.map(t => { const w = Math.max(1, Math.round(t.w)), h = Math.max(1, Math.round(t.h)), d = g.getImageData(Math.round(t.x), Math.round(t.y), w, h).data, k = []; for (let i = 0; i < d.length; i += 4) if (d[i + 3]) k.push(K(t.farbe, .2126 * lin(d[i]) + .7152 * lin(d[i + 1]) + .0722 * lin(d[i + 2]))); k.sort((a, b) => a - b); return [t.was, +(k[Math.floor(k.length * .05)] || 0).toFixed(2), t.grenze]; });
 };
 (async () => {
-  const b = await chromium.launch(), aus = []; let zahl = 0;
-  await Promise.all([['light', ''], ['dark', ''], ['light', 'dark'], ['dark', 'light']].map(async ([f, thema]) => {
-    const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: f, reducedMotion: 'reduce', locale: 'de-AT' })).newPage();
-    for (const x of ['treffs', 'abend-nr1', 'abend-nr4', 'naechster', 'bilanz', 'neu', 'bearbeiten-nr4', 'fotos', 'probe']) {
-      await p.goto(await adresse + '#' + (x === 'probe' ? 'treffs' : x)); await p.waitForTimeout(250);
-      if (x === 'probe') await p.evaluate(() => { TUN.probe(); blatt.querySelector('details').open = true; });
-      for (const farbe of ['abend', 'blau', 'petrol', 'grau']) {
-        await p.evaluate(([fa, t]) => { document.documentElement.dataset.farbe = fa; if (t) document.documentElement.dataset.theme = t; }, [farbe, thema]);
-        const [n, r] = await p.evaluate(messen); zahl += n;
-        const grund = await p.evaluate(() => getComputedStyle(document.body).backgroundColor), soll = (thema || f) === 'dark' ? 'rgb(18, 17, 23)' : 'rgb(255, 255, 255)';
-        if (grund !== soll) aus.push(`${f}/${thema}: Grund ${grund}`);
-        for (const [k, v] of Object.entries(r)) aus.push(`${f}/${thema || '–'} ${x} ${farbe}: ${v} ${k}`);
-      }
+  const b = await chromium.launch(), aus = []; let zahl = 0, fotos = 0;
+  await Promise.all(['kino', 'hell', 'retro'].map(async look => {
+    const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: look === 'kino' ? 'light' : 'dark', reducedMotion: 'reduce', locale: 'de-AT', timezoneId: 'Europe/Vienna' })).newPage(); await p.clock.install({ time: new Date('2026-12-26T21:40:00+01:00') });
+    await p.goto(await adresse); await p.waitForTimeout(250); await p.evaluate(l => setzeEinst({ look: l, termin: '2027-01-16', bei: 'c' }), look);
+    for (const x of ['treffs', 'abend-nr1', 'abend-nr2', 'abend-nr3', 'abend-nr4', 'naechster', 'bilanz', 'neu', 'bearbeiten-nr4', 'fotos', 'zettel', 'gross', 'film0', 'film1', 'film5', 'meldung']) {
+      await p.goto(await adresse + '#' + (/^(zettel|gross|film|meldung)/.test(x) ? 'abend-nr4' : x)); await p.waitForTimeout(200);
+      await p.evaluate(x => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); if (x === 'zettel') { TUN.probe(); blatt.querySelector('details').open = true; } if (x === 'gross') TUN.gross('b:teelichter'); if (x === 'meldung') melde('Foto gelöscht.', { knopf: 'Rückgängig' }); if (x.startsWith('film')) { TUN.film('nr4'); merk.film = +x.slice(4); filmZeichnen(); } }, x);
+      await p.evaluate(async () => { const l = [...document.images]; l.forEach(i => { i.loading = 'eager'; }); await Promise.all(l.map(i => i.decode().catch(() => {}))); await document.fonts.ready; });
+      const [n, r, l] = await p.evaluate(messen); zahl += n; for (const [k, v] of Object.entries(r)) aus.push(`${look} ${x}: ${v} ${k}`);
+      if (l.length) { const ganz = !/^(zettel|gross|film)/.test(x); await p.addStyleTag({ content: '*{color:transparent!important;text-shadow:none!important}.ic,.stempel,.menue{visibility:hidden!important}' }).then(async s => { const bild = (await p.screenshot({ fullPage: ganz })).toString('base64'); await s.evaluate(e => e.remove()); for (const [was, wert, grenze] of await p.evaluate(nachmessen, [bild, l])) { fotos++; if (wert < grenze) aus.push(`${look} ${x} (auf Foto): ${wert} ${was}`); } }); }
     }
   }));
-  await b.close(); server.close(); console.log(aus.length ? aus.slice(0, 60).join('\n') + '\n' + aus.length + ' Stellen' : 'alles über der Grenze', `(${zahl} Messungen)`); process.exitCode = aus.length ? 1 : 0;
+  await b.close(); server.close(); console.log(aus.length ? aus.slice(0, 60).join('\n') + '\n' + aus.length + ' Stellen' : 'alles über der Grenze', `(${zahl} Messungen auf Flächen, ${fotos} auf Fotos)`); process.exitCode = aus.length ? 1 : 0;
 })();

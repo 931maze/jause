@@ -26,11 +26,12 @@ function erkenne(text) {
   return { emoji: r ? r[1] : e || '🍽️', zutaten: [...new Set([...genannt, ...(r ? r[2].split(' ') : [])])] };
 }
 
-/* ── Seite ── Oben die drei Streifen, wie sie dann ausschauen. Antippen wählt den Gang. */
+/* ── Seite ── Oben die drei Gänge mit Foto oder Emoji. Antippen wählt, welcher gerade ausgefüllt wird. */
+const gangWahl = (a, an) => `<div class="gangwahl" role="group" aria-label="Gang wählen">${REIHE.map(k => `<button type="button" data-tu="f-gang" data-wert="${k}" aria-pressed="${k === an}" aria-label="${GAENGE[k].name}${a[k].name ? ': ' + esc(a[k].name) : ''}">${rahmen(a[k].foto, a[k].emoji)}<span>${GAENGE[k].name}</span></button>`).join('')}</div>`;
 const leuteWahl = (tu, wer, was) => `<div class="wahl-reihe" role="group" aria-label="${was}">${einst().leute.map(p => `<button type="button" data-tu="${tu}" data-wert="${p.id}" aria-pressed="${wer === p.id}">${esc(p.emoji)} ${esc(p.name)}</button>`).join('')}</div>`;
 function seiteFormular() {
   const a = entwurf, k = merk.gang, g = a[k];
-  return `<h1 class="band form-titel">${kopfTitel(a.neu ? 'neu' : 'bearbeiten')}</h1><div class="probebild" data-an="${k}">${dreiWahl(a, k, 'f-gang')}</div>
+  return `<header class="band seitenkopf"><h1>${kopfTitel(a.neu ? 'neu' : 'bearbeiten')}</h1></header><div class="band probebild">${gangWahl(a, k)}</div>
   <form class="formular" data-form="abend" novalidate>
     <section class="block" id="block-gang"><h2>${GAENGE[k].name}</h2>${gangFelder(a, k, g)}</section>
     <section class="block"><h2>Wann und wo?</h2><div class="zwei-felder"><div><label for="f-datum">Datum</label><input type="date" id="f-datum" data-feld="datum" value="${esc(a.datum)}"></div><div><label for="f-titel">Name für den Abend <small>wenn ihr wollt</small></label><input id="f-titel" data-feld="titel" value="${esc(a.titel)}" maxlength="40" autocomplete="off" placeholder="Taco-Samstag"></div></div>
@@ -51,7 +52,7 @@ function gangFelder(a, k, g) {
   return `<div data-gangfeld="${k}"><label for="f-name">Gericht</label><input id="f-name" data-feld="${k}.name" value="${esc(g.name)}" maxlength="60" autocomplete="off" placeholder="${{ v: 'Bruschetta', h: 'Spaghetti Carbonara', n: 'Tiramisu' }[k]}">
     ${fehlt.length > 1 ? `<div class="tipp"><b aria-hidden="true">${[...new Set(fehlt.map(id => ZUTAT[id].e))].join('')}</b><button type="button" class="textknopf" data-tu="f-tipp">${ic('plus')}${fehlt.length} Zutaten übernehmen</button></div>` : ''}
     <span class="lbl">Gekocht von</span>${leuteWahl('f-wer', g.wer, 'Gekocht von')}
-    <span class="lbl">Foto vom Gericht</span>${g.foto ? `<div class="bildfeld">${streif(g, k).replace('class="streif', 'class="ausschnitt streif')}<div><label for="f-zoom">Näher ran</label><input type="range" id="f-zoom" min="1" max="3" step="0.01" data-zahl="${k}.foto.z" value="${+g.foto.z}"><p class="leise">Zieh das Bild im Rahmen zurecht.</p><button type="button" class="textknopf" data-tu="f-bildweg">Foto entfernen</button></div></div>` : `<label class="knopf still">${ic('kamera')}Foto aussuchen${dateiFeld('f-gang')}</label>`}
+    <span class="lbl">Foto vom Gericht</span>${g.foto ? `<div class="bildfeld"><span class="bild ausschnitt">${bild(g.foto, false)}</span><div><label for="f-zoom">Näher ran</label><input type="range" id="f-zoom" min="1" max="3" step="0.01" data-zahl="${k}.foto.z" value="${+g.foto.z}"><p class="leise">Zieh das Bild im Rahmen zurecht.</p><button type="button" class="textknopf" data-tu="f-bildweg">Foto entfernen</button></div></div>` : `<label class="knopf still">${ic('kamera')}Foto aussuchen${dateiFeld('f-gang')}</label>`}
     ${g.foto ? '' : `<span class="lbl">Emoji <small>statt einem Foto</small></span><div class="emojis" role="group" aria-label="Emoji für das Gericht">${[...new Set([...(g.emoji ? [g.emoji] : []), ...TELLER_EMOJI])].map(e => `<button type="button" data-tu="f-emoji" data-wert="${esc(e)}" aria-pressed="${g.emoji === e}">${esc(e)}</button>`).join('')}</div>`}
     <label for="f-suche">Zutaten</label>${g.zutaten.length ? `<div class="auswahl">${g.zutaten.map(zutat).map(z => `<button type="button" data-tu="f-zutat" data-wert="${esc(z.id)}" aria-label="${esc(z.name)} entfernen">${esc(z.e)} ${esc(z.name)}${ic('zu')}</button>`).join('')}</div>` : ''}
     <input id="f-suche" type="search" data-merk="suche" value="${esc(merk.suche)}" maxlength="30" autocomplete="off" placeholder="Zutat suchen oder antippen">
@@ -78,7 +79,7 @@ async function formularSpeichern() {
     if (entwurf.neu && neuester && (einst().drehung || einst().termin)) await setzeEinst({ drehung: 0, termin: '', bei: '' });
     if (vorher) { const jetzt = new Set(bilderVon(a).map(f => f.id)); bilderVon(vorher).filter(f => !jetzt.has(f.id) && !f.id.startsWith('b:')).forEach(f => Speicher.bildWeg(f.id)); }
     entwurf = null; entwurfMerken(); merk.speichert = false; melde('Gespeichert.'); location.hash = '#abend-' + a.id;
-  } catch (e) { merk.speichert = false; zeichnen(); melde('Speichern hat nicht geklappt. ' + (e && e.message || '')); }
+  } catch (e) { merk.speichert = false; zeichnen(); melde('Speichern hat nicht geklappt. ' + warum(e)); }
 }
 function formularLoeschen() {
   const a = abend(entwurf.id); if (!a) return; const war = Speicher.stand.abende[a.id];
@@ -133,7 +134,7 @@ async function dateienAnnehmen(dateien, ziel) {
     for (const { zeit, blob } of da) { const a = ziel === 'abend' ? abend(id) : l.find(x => passtZu(x, zeit)) || l[0]; (pro[a.id] = pro[a.id] || []).push({ id: await Speicher.bildHoch(blob), text: '', t: passtZu(a, zeit) ? zeit.zeit : '' }); }
     for (const [aid, neu] of Object.entries(pro)) { const a = abend(aid); a.fotos = [...a.fotos, ...neu]; await speichereAbend(a); }
     melde((da.length === 1 ? 'Foto ist' : da.length + ' Fotos sind') + ' jetzt bei ' + aufzaehlen(Object.keys(pro).map(x => `„${titelVon(abend(x))}“`)) + '.' + (fehler ? ' Eines ging nicht auf.' : ''));
-  } catch (e) { melde('Das Foto ließ sich nicht speichern. ' + (e && e.message || '')); }
+  } catch (e) { melde('Das Foto ließ sich nicht speichern. ' + warum(e)); }
 }
 
 /* Bild im Rahmen mit dem Finger zurechtrücken */

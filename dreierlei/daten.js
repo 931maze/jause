@@ -1,4 +1,4 @@
-/* Alles, was keine Logik ist: Namen, Leute, Farben, Zutaten und die erfundenen Beispiel-Abende. */
+/* Alles, was keine Logik ist: Namen, Leute, Looks, Zutaten und die erfundenen Beispiel-Abende. */
 
 /* Namensvorschläge für die Probe. Adresse = so würde der Link über GitHub Pages lauten. */
 const NAMEN = [
@@ -14,8 +14,8 @@ const REIHE = ['v', 'h', 'n'];
 /* Nur Platzhalter: Die echten Namen stehen in der privaten Ablage, denn dieser Code ist öffentlich. */
 const LEUTE = [{ id: 'a', name: 'Chili', emoji: '🌶️' }, { id: 'b', name: 'Avocado', emoji: '🥑' }, { id: 'c', name: 'Zitrone', emoji: '🍋' }];
 
-/* Drei Töne, für jeden Gang einer, vom hellen Anfang bis in die Nacht. Die Werte stehen in stil.css. */
-const FARBEN = { abend: 'Abendhimmel', blau: 'Blau', petrol: 'Petrol', grau: 'Schwarzweiß' };
+/* Drei ganz verschiedene Looks zum Vergleichen. Aussehen in stil.css, ausgesucht wird mit dem Knopf oben. */
+const LOOKS = { kino: ['Kino', 'Dunkel, große Fotos, jeder Abend wie ein Filmplakat.'], hell: ['Hell', 'Weiß, weich und freundlich, mit einer kräftigen Farbe.'], retro: ['Retro', 'Wie eine Plattenhülle aus den Siebzigern. Jeder Abend hat seine eigene Farbe.'] };
 
 /* Zutaten: [Kürzel, Emoji, Name, Gramm pro Person, kcal je 100 g, Suchwörter]
    kcal: U.S. Department of Agriculture, FoodData Central, SR Legacy (gemeinfrei).
@@ -95,32 +95,32 @@ const SCHNELL = [['🛒', 'Einkaufen'], ['🥂', 'Angestoßen'], ['🔪', 'Los g
 
 /* Erfunden, damit man in der Probe etwas sieht. Die Fotos sind echt, aber von anderen Leuten: siehe NACHWEIS ganz unten. */
 const BEISPIELE = [
-  { id: 'nr4', beispiel: true, datum: '2026-12-05', titel: 'Ramen im Advent', bei: 'a',
-    v: { wer: 'a', name: 'Gyoza', emoji: '🥟', zutaten: ['mehl', 'schwein', 'knoblauch', 'schnittlauch', '+🫚 Ingwer'], foto: { id: 'b:gyoza', z: 1, x: 42, y: 50 }, notiz: 'Nächstes Mal gleich die doppelte Menge falten.' },
-    h: { wer: 'b', name: 'Miso-Ramen', emoji: '🍜', zutaten: ['nudel', 'ei', 'pilz', 'zwiebel', 'chili', 'knoblauch', '+🍲 Miso'], foto: { id: 'b:ramen2', z: 1, x: 55, y: 50 }, notiz: 'Die Brühe braucht drei Stunden. Früher anfangen!' },
-    n: { wer: 'c', name: 'Matcha-Eis', emoji: '🍨', zutaten: ['eis', 'obers', 'zucker', '+🍵 Matcha'], foto: { id: 'b:matcha', z: 1, x: 62, y: 50 }, notiz: '' },
-    ablauf: [['17:20', '🛒', 'Einkaufen. Miso vergessen, noch einmal zurück.'], ['18:05', '🥟', 'Gyoza falten. Die ersten zehn schauen wild aus.'], ['19:10', '🥢', 'Gyoza am Tisch, fünf Minuten später sind sie weg.'], ['20:30', '🍜', 'Die Ramen kommen. Zehn Minuten sagt keiner was.'], ['21:45', '🍨', 'Matcha-Eis, giftgrün und sehr gut.'], ['22:15', '🃏', 'Kartenrunde.'], ['00:40', '🧽', 'Abwasch ausgelost.']],
-    fotos: [{ id: 'b:lauch', text: 'Das Grüne für die Suppe', t: '17:55' }, { id: 'b:karten', text: 'Noch eine Runde', t: '22:31' }],
-    spruch: { text: 'Kalorien zählen erst ab der zweiten Portion.', wer: 'c' }, musik: 'City Pop aus den Achtzigern', sieger: 'h' },
-  { id: 'nr3', beispiel: true, datum: '2026-10-24', titel: 'Rotwein und Risotto', bei: 'c',
-    v: { wer: 'b', name: 'Crostini mit Pesto', emoji: '🥖', zutaten: ['baguette', 'basilikum', 'parmesan', 'nuss', 'oel', 'speck'], foto: { id: 'b:crostini', z: 1, x: 78, y: 70 }, notiz: '' },
-    h: { wer: 'c', name: 'Zitronen-Risotto', emoji: '🍚', zutaten: ['reis', 'zwiebel', 'zitrone', 'parmesan', 'butter', 'wein'], foto: { id: 'b:risotto', z: 1, x: 45, y: 88 }, notiz: 'Rühren, rühren, rühren. Und die Zitrone erst ganz am Schluss.' },
-    n: { wer: 'a', name: 'Heidelbeer-Crumble', emoji: '🫐', zutaten: ['heidelbeere', 'mehl', 'butter', 'zucker', 'obers'], foto: { id: 'b:crumble', z: 1.1, x: 50, y: 78 }, notiz: 'Mehr Streusel.' },
-    ablauf: [['17:30', '🧅', 'Zwiebel geschnitten, alle drei haben geweint.'], ['18:45', '🥖', 'Crostini im Stehen, gleich neben dem Herd.'], ['20:10', '🍚', 'Vierzig Minuten gerührt, zehn Minuten gegessen.'], ['21:30', '🫐', 'Crumble direkt aus dem Rohr.'], ['23:50', '👋', 'Schluss für heute.']],
-    fotos: [{ id: 'b:glaeser', text: 'Für jeden eins', t: '18:12' }, { id: 'b:kerzen', text: 'Licht aus, Kerzen an', t: '20:58' }, { id: 'b:pfanne', text: 'Nix übrig', t: '22:20' }],
-    spruch: { text: 'Ein Glas für den Topf, eins für den Koch.', wer: 'a' }, musik: 'Eine alte Jazzplatte, zweimal durch', sieger: 'n' },
-  { id: 'nr2', beispiel: true, datum: '2026-09-05', titel: 'Taco-Samstag', bei: 'b',
-    v: { wer: 'c', name: 'Guacamole mit Nachos', emoji: '🥑', zutaten: ['avocado', 'nachos', 'zwiebel', 'zitrone', 'chili'], foto: { id: 'b:guacamole', z: 1, x: 34, y: 50 }, notiz: '' },
-    h: { wer: 'a', name: 'Rindfleisch-Tacos', emoji: '🌮', zutaten: ['tortilla', 'rind', 'avocado', 'tomate', 'zwiebel', 'zitrone', '+🌿 Koriander'], foto: { id: 'b:tacos', z: 1, x: 42, y: 50 }, notiz: 'Koriander extra hinstellen. Es gibt da zwei Meinungen.' },
-    n: { wer: 'b', name: 'Schokomousse mit Chili', emoji: '🍫', zutaten: ['schoko', 'ei', 'obers', 'zucker', 'chili'], foto: null, notiz: '' },
-    ablauf: [['18:20', '🥑', 'Sechs Avocados, vier davon reif.'], ['19:15', '🥣', 'Nachos leer, bevor die Tacos fertig sind.'], ['20:20', '🌮', 'Jeder baut selbst.'], ['21:40', '🍫', 'Mousse mit Chili. Einer hustet.']],
+  { id: 'nr4', beispiel: true, datum: '2026-12-05', titel: 'Steak im Advent', bei: 'a',
+    v: { wer: 'a', name: 'Karottensuppe mit Orange', emoji: '🥣', zutaten: ['karotte', 'orange', 'zwiebel', 'obers', 'butter', '+🫚 Ingwer'], foto: { id: 'b:suppe', z: 1, x: 38, y: 50 }, notiz: 'Nächstes Mal doppelt so viel Ingwer.' },
+    h: { wer: 'b', name: 'Steak mit Pfeffersauce', emoji: '🥩', zutaten: ['rind', 'erdapfel', 'tomate', 'obers', 'butter', '+🫙 Pfeffer'], foto: { id: 'b:steak', z: 1, x: 64, y: 55 }, notiz: 'Pfanne richtig heiß werden lassen. Dann noch zwei Minuten länger.' },
+    n: { wer: 'c', name: 'Mokkatorte', emoji: '🍰', zutaten: ['schoko', 'kaffee', 'ei', 'mehl', 'zucker', 'butter'], foto: { id: 'b:torte', z: 1, x: 50, y: 48 }, notiz: '' },
+    ablauf: [['17:20', '🛒', 'Einkaufen. Pfeffer vergessen, noch einmal zurück.'], ['18:05', '🥕', 'Zehn Karotten geschält, eine Orange ausgepresst.'], ['19:10', '🥣', 'Suppe am Tisch, fünf Minuten später ist sie weg.'], ['20:30', '🥩', 'Das Steak kommt. Zehn Minuten sagt keiner was.'], ['21:45', '🍰', 'Mokkatorte, zwei Stück pro Nase.'], ['22:50', '🃏', 'Kartenrunde.'], ['00:40', '🧽', 'Abwasch ausgelost.']],
+    fotos: [{ id: 'b:ofen', text: 'Blick ins Rohr', t: '18:40' }, { id: 'b:teelichter', text: 'Licht aus, Kerzen an', t: '19:02' }, { id: 'b:espresso', text: 'Einer geht noch', t: '22:31' }],
+    spruch: { text: 'Kalorien zählen erst ab der zweiten Portion.', wer: 'c' }, musik: 'Eine alte Jazzplatte, zweimal durch', sieger: 'h' },
+  { id: 'nr3', beispiel: true, datum: '2026-10-24', titel: 'Pho bei Regen', bei: 'c',
+    v: { wer: 'b', name: 'Frühlingsrollen mit Kokosdip', emoji: '🥟', zutaten: ['mehl', 'karotte', 'banane', 'kokos', 'oel'], foto: { id: 'b:rollen', z: 1, x: 48, y: 40 }, notiz: '' },
+    h: { wer: 'c', name: 'Pho mit Hendl', emoji: '🍜', zutaten: ['huhn', 'zwiebel', 'zitrone', 'chili', 'basilikum', '+🍜 Reisnudeln', '+🌿 Koriander'], foto: { id: 'b:pho', z: 1, x: 44, y: 60 }, notiz: 'Die Suppe braucht drei Stunden. Früher anfangen!' },
+    n: { wer: 'a', name: 'Crème brûlée', emoji: '🍮', zutaten: ['obers', 'ei', 'zucker', 'erdbeere', '+🌼 Vanille'], foto: { id: 'b:brulee', z: 1, x: 50, y: 40 }, notiz: 'Gas für den Brenner kaufen.' },
+    ablauf: [['17:30', '🌧️', 'Alle drei kommen nass an.'], ['18:15', '🥟', 'Rollen wickeln. Die ersten zehn schauen wild aus.'], ['19:20', '🥥', 'Kokosdip leer, Rollen noch da.'], ['20:10', '🍜', 'Pho. Alle Brillen laufen an.'], ['21:30', '🍮', 'Crème brûlée, ein bisschen zu lang unterm Grill.'], ['23:50', '👋', 'Schluss für heute.']],
+    fotos: [{ id: 'b:tee', text: 'Zum Aufwärmen', t: '17:52' }, { id: 'b:pfanne', text: 'Da dampft es', t: '18:58' }],
+    spruch: { text: 'Schlürfen ist ein Kompliment.', wer: 'a' }, musik: 'City Pop aus den Achtzigern', sieger: 'n' },
+  { id: 'nr2', beispiel: true, datum: '2026-09-05', titel: 'Burrito-Samstag', bei: 'b',
+    v: { wer: 'c', name: 'Guacamole mit Nachos', emoji: '🥑', zutaten: ['avocado', 'nachos', 'zwiebel', 'zitrone', 'chili'], foto: null, notiz: '' },
+    h: { wer: 'a', name: 'Burritos', emoji: '🌯', zutaten: ['tortilla', 'huhn', 'bohne', 'mais', 'kaese', 'tomate', 'chili'], foto: { id: 'b:burrito', z: 1, x: 62, y: 52 }, notiz: 'Weniger hineintun. Dann geht er auch zu.' },
+    n: { wer: 'b', name: 'Erdbeertarte', emoji: '🍓', zutaten: ['erdbeere', 'mehl', 'butter', 'zucker', 'obers'], foto: { id: 'b:tarte', z: 1, x: 50, y: 50 }, notiz: '' },
+    ablauf: [['18:20', '🥑', 'Sechs Avocados, vier davon reif.'], ['19:15', '🥣', 'Nachos leer, bevor die Burritos fertig sind.'], ['20:20', '🌯', 'Jeder wickelt selbst. Einer isst mit Gabel.'], ['21:40', '🍓', 'Erdbeertarte, noch lauwarm.']],
     fotos: [{ id: 'b:prost', text: 'Prost', t: '18:34' }], spruch: { text: '', wer: '' }, musik: 'Sommerplaylist', sieger: 'v' },
-  { id: 'nr1', beispiel: true, datum: '2026-07-18', titel: 'Zwei Sessel, drei Leute', bei: 'a',
-    v: { wer: 'a', name: 'Caprese', emoji: '🍅', zutaten: ['tomate', 'mozzarella', 'basilikum', 'oel', 'salz'], foto: { id: 'b:caprese', z: 1, x: 74, y: 50 }, notiz: '' },
-    h: { wer: 'b', name: 'Spaghetti puttanesca', emoji: '🍝', zutaten: ['nudel', 'tomate', 'olive', 'knoblauch', 'chili', 'oel', '+🫙 Kapern'], foto: { id: 'b:spaghetti', z: 1, x: 45, y: 50 }, notiz: 'Nudelwasser aufheben!' },
-    n: { wer: 'c', name: 'Erdbeeren mit Eis', emoji: '🍓', zutaten: ['erdbeere', 'eis', 'zucker', 'minze'], foto: { id: 'b:erdbeeren', z: 1.15, x: 36, y: 58 }, notiz: '' },
-    ablauf: [['17:45', '🍅', 'Paradeiser geschnitten, die Hälfte gleich gegessen.'], ['19:00', '🪑', 'Balkon. Zwei Sessel, drei Leute, einer steht.'], ['20:15', '🍝', 'Spaghetti in der letzten Sonne.'], ['21:30', '🍓', 'Erdbeeren mit Eis, da ist es schon fast finster.']],
-    fotos: [{ id: 'b:sessel', text: 'Der Balkon, bevor es losging', t: '18:51' }], spruch: { text: 'Das machen wir jetzt öfter.', wer: 'b' }, musik: '', sieger: 'h' },
+  { id: 'nr1', beispiel: true, datum: '2026-07-18', titel: 'Sushi am Balkon', bei: 'a',
+    v: { wer: 'a', name: 'Wan Tan mit Spinat', emoji: '🥟', zutaten: ['mehl', 'schwein', 'knoblauch', 'schnittlauch', '+🥬 Spinat'], foto: { id: 'b:wantan', z: 1, x: 55, y: 50 }, notiz: '' },
+    h: { wer: 'b', name: 'Sushi', emoji: '🍣', zutaten: ['reis', 'fisch', 'gurke', 'avocado', '+🌿 Nori'], foto: { id: 'b:sushi', z: 1, x: 48, y: 55 }, notiz: 'Der Reis muss kalt sein. Wirklich kalt.' },
+    n: { wer: 'c', name: 'Himbeereis', emoji: '🍨', zutaten: ['eis', 'zucker', 'minze', 'keks', '+🍇 Himbeeren'], foto: { id: 'b:eis', z: 1, x: 48, y: 40 }, notiz: '' },
+    ablauf: [['17:45', '🍚', 'Reis gekocht und mit der Zeitung gekühlt.'], ['19:00', '🪑', 'Balkon. Zwei Sessel, drei Leute, einer steht.'], ['20:15', '🍣', 'Sushi in der letzten Sonne.'], ['21:30', '🍨', 'Eis, bevor es schmilzt.']],
+    fotos: [{ id: 'b:grapefruit', text: 'Der Erste des Abends', t: '18:51' }], spruch: { text: 'Das machen wir jetzt öfter.', wer: 'b' }, musik: '', sieger: 'h' },
 ];
 const WUENSCHE_BEISPIEL = [{ id: 'w1', emoji: '🫕', text: 'Käsefondue im Jänner', beispiel: true }, { id: 'w2', emoji: '🍛', text: 'Thai-Curry, die Paste selbst gemacht', beispiel: true }, { id: 'w3', emoji: '🥘', text: 'Paella für drei', beispiel: true }];
 
@@ -128,24 +128,24 @@ const WUENSCHE_BEISPIEL = [{ id: 'w1', emoji: '🫕', text: 'Käsefondue im Jän
 for (const b of BEISPIELE) b.ablauf = b.ablauf.map(([z, e, t]) => ({ z, e, t }));
 
 /* Wer die Beispielfotos gemacht hat: [Titel, Name, Adresse nach flickr.com/photos/]. Alle CC BY 2.0, so steht es im Bildverzeichnis Open Images.
-   Für die Probe sind sie verkleinert und beschnitten, in der Anzeige leicht eingefärbt. */
+   Für die Probe sind sie verkleinert und in der Anzeige beschnitten. */
 const NACHWEIS = {
-  gyoza: ['140717', 'Tamaki Sono', 'tamakisono/14739168382'],
-  ramen2: ['Special Tesugama Ramen', 'Zanpei', 'quimix/2143363502'],
-  matcha: ['IMG_6666.JPG', 'kimubert', 'treevillage/15807467281'],
-  lauch: ['Chopped spring garlic', 'Lablascovegmenu', 'lablasco/8191185782'],
-  karten: ['12/365', 'Kate Williams', 'kate_williams/3285218987'],
-  crostini: ['Piquant and spicy Italian spread', 'pinotshop', '10040723@N05/3685833839'],
-  risotto: ['30th December 2007', 'Shimelle Laine', 'shimelle/2156260874'],
-  crumble: ['My little gardenhouse', 'Erik Borälv', 'barolo/20244249169'],
-  glaeser: ['Happy New year 2010!!', 'Dhinakaran Gajavarathan', 'dhinakaran/4238528578'],
-  kerzen: ['Candlelight Dining', 'Dennis Hamilton', 'orcmid/4064999190'],
-  pfanne: ['Home-made Pancakes are all gone! yum yum!', 'IvanWalsh.com', 'ivanwalsh/3877361303'],
-  guacamole: ['Calexico guacamole and chips, Greenpoint, Brooklyn', 'Rachel Kramer Bussel', 'rachelkramerbusseldotcom/5419898601'],
-  tacos: ['Tacoholics shaved ribeye tacos.', 'Visit El Paso', 'visitelpaso/7119249987'],
+  steak: ['Milestone - Top Sirloin with Peppercorn Sauce', 'Calgary Reviews', 'calgaryreviews/5853156226'],
+  suppe: ['carrot & orange soup', 'Kai Chan Vong', 'kaichanvong/4695908494'],
+  torte: ['Mocha cake', 'helen', 'afeitar/7400308394'],
+  ofen: ['Rancho Santa Elena 2014_0206', 'Hernán García Crespo', 'subzonica/14543941721'],
+  teelichter: ['Candles', 'Jennifer Morrow', 'donotlick/4228878777'],
+  espresso: ['Macchiato', 'Neil Conway', 'neilconway/3762933980'],
+  pho: ['鶏肉のフォー Pho Ga', 'ume-y', 'ume-y/9477774765'],
+  rollen: ['Springrolls with banana and coconut cream', 'Curious Minds', '131490723@N03/17896676565'],
+  brulee: ['16-20150307_201814', 'Lindsay Attaway', 'lindsayloveshermac/16581736318'],
+  tee: ['緑茶', 'Hajime Nagahata', 'yakinik/4511827640'],
+  pfanne: ['ジンギスカン Dschinghis Khan', 'ume-y', 'ume-y/5966834935'],
+  burrito: ['Breakfast burrito', 'Barry Pousman', 'castle_life/6525355619'],
+  tarte: ['Tart', 'Richard Moross', 'richardmoross/7825805636'],
   prost: ['Orange We Excited!', 'Eugene Kim', 'eekim/17584975032'],
-  caprese: ['Salad', 'Taz', 'sporkist/3828135161'],
-  spaghetti: ['Pasta Putanesca', 'Sharon Mollerus', 'clairity/699029641'],
-  erdbeeren: ['Glace aux fruits rouges', 'Frédérique Voisin-Demery', 'vialbost/4679875158'],
-  sessel: ['balcony', 'Derek Lee', 'derek-john-lee/6831531250'],
+  sushi: ["Marra's Way Sushi - Three SIster", 'Calgary Reviews', 'calgaryreviews/6143911783'],
+  wantan: ['Spinach-and-Pork Wontons', 'thebittenword.com', 'galant/3295511446'],
+  eis: ['IMG_0908', 'Charlie Nguyen', 'brainchildvn/2882306834'],
+  grapefruit: ['Sepia Pomegranate Old Fashioned', 'Heather Sperling', 'spersper/8084860563'],
 };

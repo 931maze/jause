@@ -1,4 +1,4 @@
-/* Kleine Helfer, die Abende selbst und das Bild aus drei Streifen. */
+/* Kleine Helfer, die Abende selbst und ihre Bilder. */
 const $ = (s, w = document) => w.querySelector(s);
 const $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -6,12 +6,13 @@ const zahl = (n, stellen = 0) => Number(n).toLocaleString('de-AT', { minimumFrac
 const ruhig = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 const ZEICHEN = {
-  plus: '<path d="M12 4.5v15M4.5 12h15"/>', zu: '<path d="M6 6l12 12M18 6L6 18"/>', haken: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-  zurueck: '<path d="M15 5l-7 7 7 7"/>', vor: '<path d="M9 5l7 7-7 7"/>',
-  dreh: '<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',
+  haus: '<path d="M4 11l8-7 8 7v8.5a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>', foto: '<rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><circle cx="9" cy="10" r="1.7"/><path d="M4 17.5l4.8-4.3 3.4 3 3-2.7 5 4.2"/>',
+  tag: '<rect x="4" y="5.5" width="16" height="14.5" rx="3.5"/><path d="M4 10.5h16M8.5 3.5v4M15.5 3.5v4"/>', bilanz: '<path d="M5.5 19.5v-7M12 19.5v-15M18.5 19.5v-10"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', zu: '<path d="M6 6l12 12M18 6L6 18"/>', haken: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', mehr: '<path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3"/>',
+  zurueck: '<path d="M15 5l-7 7 7 7"/>', vor: '<path d="M9 5l7 7-7 7"/>', stift: '<path d="M5 19l.8-3.7L16.2 4.9a1.5 1.5 0 0 1 2.1 0l.8.8a1.5 1.5 0 0 1 0 2.1L8.7 18.2z"/>',
+  dreh: '<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>', look: '<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.9-.9 1.9-1.9 0-1.3-1-1.6-1-2.7 0-1 .8-1.7 1.9-1.7h2a3.7 3.7 0 0 0 3.7-3.7c0-3.9-3.8-7-8.5-7z"/><path d="M7.6 12h.01M9.6 8.2h.01M14 7.7h.01" stroke-width="2.7"/>',
   kamera: '<path d="M4 8h3.4L9 5.5h6L16.6 8H20a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.4" r="3.5"/>',
   weg: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/>',
-  gross: '<path d="M14 4.5h5.5V10M19.5 4.5L13 11M10 19.5H4.5V14M4.5 19.5L11 13"/>',
   spiel: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>', pause: '<path d="M9 5.5v13M15 5.5v13"/>',
 };
 const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ZEICHEN[n]}</svg>`;
@@ -31,13 +32,17 @@ const vorZeit = s => {
 const minuten = z => { const [h, m] = z.split(':').map(Number); return (h < 8 ? h + 24 : h) * 60 + m; };
 
 /* ── Einstellungen und Leute ── */
-const einst = () => ({ name: 'dreierlei', eigen: '', farbe: 'abend', leute: LEUTE, beispieleAus: false, kamera: true, drehung: 0, termin: '', bei: '', ...Speicher.stand.app.einstellungen });
+const einst = () => ({ name: 'dreierlei', eigen: '', look: 'kino', leute: LEUTE, beispieleAus: false, kamera: true, drehung: 0, termin: '', bei: '', ...Speicher.stand.app.einstellungen });
 /* Erst den aktuellen Stand abwarten, sonst überschreibt ein schneller Tipp, was auf einem anderen Gerät eingestellt wurde. */
 const setzeEinst = async f => { await Speicher.bereit; return Speicher.setze('app', 'einstellungen', { ...Speicher.stand.app.einstellungen, ...(typeof f === 'function' ? f(einst()) : f) }); };
 const appName = () => { const e = einst(); return e.name === 'eigen' ? e.eigen.trim() || 'Euer Name' : (NAMEN.find(n => n.id === e.name) || NAMEN[0]).name; };
+/* Der gewählte Look gilt sofort, gespeichert wird nebenbei (app.js). */
+const look = () => [merk.look, einst().look].find(l => LOOKS[l]) || 'kino';
+/* Eigene Fehler sind schon deutsch. Fremde haben ein Kürzel und einen englischen Text, mit dem am Tisch keiner etwas anfängt. */
+const warum = e => !e ? '' : e.code === 'quota_or_state' || e.name === 'QuotaExceededError' ? 'Wahrscheinlich ist der Speicher voll.' : e instanceof DOMException ? 'Dieser Browser lässt es nicht zu.' : e.code ? 'Entweder fehlt das Netz, oder du darfst hier nur schauen.' : e.message || '';
 const person = id => einst().leute.find(p => p.id === id) || { id: '', name: 'Offen', emoji: '' };
-/* Namen fürs Bild. Beim allerersten Besuch bleiben sie unsichtbar, bis die echten da sind (.namenlos in stil.css). */
-const wer = id => person(id).id ? `<span class="wer">${esc(person(id).name)}</span>` : '';
+/* Beim allerersten Besuch bleiben die Namen unsichtbar, bis die echten da sind (.namenlos in stil.css). */
+const wer = (id, mitBild) => person(id).id ? `<span class="wer">${mitBild ? `<b aria-hidden="true">${esc(person(id).emoji)}</b> ` : ''}${esc(person(id).name)}</span>` : '';
 const aufzaehlen = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1];
 
 /* ── Abende ── Beispiele kommen aus daten.js, Gespeichertes mit gleicher id geht vor. */
@@ -76,10 +81,13 @@ const kcalAbend = a => REIHE.reduce((s, k) => s + kcalGang(a[k]), 0) + a.nachsch
 /* Bunte Punkte stehen für Zutaten ohne eigenes Emoji. In einer Liste gut, allein sagen sie nichts. */
 const nurPunkt = e => '⚪🟣🔺🟤🟢⚫🧺'.includes(e);
 
-/* ── Dreierlei ── Drei hohe Streifen nebeneinander: Vorspeise, Hauptspeise, Nachspeise. Ohne Foto eine ruhige Farbfläche mit dem Gericht als Emoji. */
+/* ── Bilder ── Jedes Foto füllt seinen Rahmen, x/y/z ist der im Formular gewählte Ausschnitt. Ohne Foto steht das Gericht als Emoji da. */
 const bildQuelle = id => esc(Speicher.bildUrl(id));
-const zuschnitt = f => `object-position:${+f.x}% ${+f.y}%;transform-origin:${+f.x}% ${+f.y}%;transform:scale(${+f.z})`;
-const streif = (g, k, lahm) => `<span class="streif ${k}">${g.foto ? `<img src="${bildQuelle(g.foto.id)}" alt="" draggable="false"${lahm ? ' loading="lazy"' : ''} style="${zuschnitt(g.foto)}">` : g.emoji ? `<b aria-hidden="true">${esc(g.emoji)}</b>` : ''}</span>`;
-/* Zum Anschauen: Bild, Gericht, Name. Zum Wählen (Abend, Formular): drei Knöpfe, der gewählte Streifen wird breit. */
-const dreiHtml = (a, lahm) => `<span class="drei">${REIHE.map(k => `<span class="spalte">${streif(a[k], k, lahm)}<span class="unter"><b>${esc(gangName(a, k))}</b>${wer(a[k].wer)}</span></span>`).join('')}</span>`;
-const dreiWahl = (a, an, tu) => `<div class="drei wahl" role="group" aria-label="Gang wählen" data-an="${an}">${REIHE.map(k => `<button type="button" class="spalte" data-tu="${tu}" data-wert="${k}" aria-pressed="${k === an}" aria-label="${GAENGE[k].name}${a[k].name ? ': ' + esc(a[k].name) : ''}">${streif(a[k], k)}<span class="unter">${GAENGE[k].name}</span></button>`).join('')}</div>`;
+const zuschnitt = f => f.x === undefined ? '' : ` style="object-position:${+f.x}% ${+f.y}%;transform-origin:${+f.x}% ${+f.y}%;transform:scale(${+f.z || 1})"`;
+const bild = (f, lahm = true, text = '') => `<img src="${bildQuelle(f.id)}" alt="${esc(text)}" draggable="false" decoding="async"${lahm ? ' loading="lazy"' : ''}${zuschnitt(f)}>`;
+const rahmen = (f, emoji, lahm) => `<span class="bild${f ? '' : ' leer'}">${f ? bild(f, lahm) : [].concat(emoji).filter(Boolean).map(e => `<b aria-hidden="true">${esc(e)}</b>`).join('')}</span>`;
+/* Titelbild eines Abends: die Hauptspeise, sonst was es eben gibt. */
+const titelFoto = a => ['h', 'n', 'v'].map(k => a[k].foto).find(Boolean) || a.fotos[0] || null;
+const titelBild = (a, lahm) => rahmen(titelFoto(a), REIHE.map(k => a[k].emoji), lahm);
+/* Jeder Abend hat seinen eigenen Farbton, im Retro-Look sieht man ihn. */
+const ton = a => `data-ton="${a.nr % 4}"`;

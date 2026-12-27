@@ -1,22 +1,26 @@
 <!DOCTYPE html>
-<html lang="de-AT" data-farbe="abend">
+<html lang="de-AT" class="kino">
 <head>
 <meta charset="utf-8">
 <title>Dreierlei – Probe</title>
-<meta name="claude:search" content="Probe einer Erinnerungs-App für drei Freunde, die reihum Vorspeise, Hauptspeise und Nachspeise kochen. Jeder Kochabend steht als Bild aus drei hohen Fotostreifen da, dazu Zutaten, Abendverlauf vor den Farben des Himmels, geschätzte Kalorien und ein Rückblick zum Abspielen. Neue Treffs und Fotos lassen sich eintragen. Ruhig, modern, große Fotos. Kochtreff, Essensrunde, Dinner-Club, Fotoalbum.">
+<meta name="claude:search" content="Probe einer Erinnerungs-App für drei Freunde, die reihum Vorspeise, Hauptspeise und Nachspeise kochen. Jeder Kochabend hat ein großes Titelbild, die drei Gänge mit Zutaten, einen Abendverlauf mit Uhrzeiten und Fotos, geschätzte Kalorien und einen Rückblick zum Abspielen. Neue Treffs und Fotos lassen sich eintragen. Drei Looks zum Umschalten: Kino (dunkel), Hell, Retro (Siebziger). Kochtreff, Essensrunde, Dinner-Club, Fotoalbum.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#0e0d0d">
 <link rel="icon" href="bilder/zeichen-64.png">
 <link rel="apple-touch-icon" href="bilder/zeichen-180.png">
 <link rel="stylesheet" href="stil.css">
+<script>/* Zuletzt gewählter Look, noch bevor etwas gezeichnet wird */ try { document.documentElement.className = localStorage.getItem('dreierlei:look') || JSON.parse(localStorage.getItem('dreierlei:stand')).app.einstellungen.look || 'kino'; } catch (e) { /* noch nichts gemerkt */ }</script>
 </head>
 <body class="kamera">
 <header id="kopf" class="kopf"></header>
 <main id="inhalt" tabindex="-1"><noscript><p class="band">Diese Seite braucht JavaScript.</p></noscript></main>
 
 <nav id="tabs" class="menue" aria-label="Hauptmenü">
-  <div><a href="#treffs">Treffs</a><a href="#fotos">Fotos</a><a href="#naechster">Nächster</a><a href="#bilanz">Bilanz</a></div>
-  <a href="#neu" class="plus" aria-label="Neuen Treff eintragen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15"/></svg><span>Treff eintragen</span></a>
+  <a href="#treffs"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8.5a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Treffs</a>
+  <a href="#fotos"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><circle cx="9" cy="10" r="1.7"/><path d="M4 17.5l4.8-4.3 3.4 3 3-2.7 5 4.2"/></svg>Fotos</a>
+  <a href="#neu" class="plus" aria-label="Neuen Treff eintragen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
+  <a href="#naechster"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="3.5"/><path d="M4 10.5h16M8.5 3.5v4M15.5 3.5v4"/></svg>Nächster</a>
+  <a href="#bilanz"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 19.5v-7M12 19.5v-15M18.5 19.5v-10"/></svg>Bilanz</a>
 </nav>
 
 <dialog id="blatt" class="blatt" aria-label="Zum Ausprobieren"></dialog>
@@ -25,7 +29,6 @@
 
 <script src="daten.js"></script>
 <script src="speicher.js"></script>
-<script src="himmel.js"></script>
 <script src="kern.js"></script>
 <script src="seiten.js"></script>
 <script src="eintragen.js"></script>

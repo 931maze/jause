@@ -1,5 +1,6 @@
 /* Hält alles zusammen: welche Seite, zeichnen, tippen, melden. */
-const merk = { seite: '', id: '', an: 'h', filter: '', wunsch: '', zutat: '', alleZutaten: false, gang: 'v', suche: '', speichert: false, gross: null, film: 0, filmSteht: false };
+const merk = { seite: '', id: '', look: '', filter: '', wunsch: '', zutat: '', alleZutaten: false, gang: 'v', suche: '', speichert: false, gross: null, film: 0, filmId: '', filmSteht: false };
+try { merk.look = localStorage.getItem('dreierlei:look') || ''; } catch (e) { /* gesperrt */ }
 const kopf = $('#kopf'), inhalt = $('#inhalt'), blatt = $('#blatt'), gross = $('#gross'), film = $('#film');
 
 /* ── Zeichnen ── */
@@ -25,31 +26,39 @@ function zeichnen(neu) {
   if (id && !a) { if (Speicher.art === 'verbindet') { fuellen(kopf, kopfHtml('')); fuellen(inhalt, '<div class="band leerstand"><p class="leise">Einen Moment …</p></div>', true); return; } seite = 'treffs'; }
   const formular = seite === 'neu' || seite === 'bearbeiten';
   if (formular && (!entwurf || (seite === 'neu' ? !entwurf.neu : entwurf.id !== id))) { const alt = entwurfHolen(); entwurf = alt && (seite === 'neu' ? alt.neu : alt.id === id) ? alt : seite === 'neu' ? neuerEntwurf() : { ...JSON.parse(JSON.stringify(a)), war: a.fotos.map(f => f.id) }; merk.gang = 'v'; merk.suche = ''; }
-  if (merk.seite !== seite || merk.id !== id) { merk.an = 'h'; merk.film = 0; }
-  document.documentElement.dataset.farbe = FARBEN[e.farbe] ? e.farbe : 'abend'; $('meta[name=theme-color]').content = getComputedStyle(document.body).backgroundColor;
-  document.body.className = (e.kamera ? 'kamera' : 'ohne-kamera') + (formular ? ' im-formular' : '') + (Speicher.namenlos ? ' namenlos' : ''); document.title = seite === 'treffs' ? appName() : (seite === 'abend' ? titelVon(a) : formular ? kopfTitel(seite) : SEITEN[seite]) + ' – ' + appName();
+  document.documentElement.className = look(); document.body.dataset.ton = seite === 'abend' ? a.nr % 4 : '';
+  document.body.className = 'seite-' + seite + (e.kamera ? ' kamera' : ' ohne-kamera') + (formular ? ' im-formular' : '') + (Speicher.namenlos ? ' namenlos' : ''); document.title = seite === 'treffs' ? appName() : (seite === 'abend' ? titelVon(a) : formular ? kopfTitel(seite) : SEITEN[seite]) + ' – ' + appName();
   fuellen(kopf, kopfHtml(seite, a), neu); fuellen(inhalt, { treffs: seiteTreffs, abend: () => seiteAbend(a), fotos: seiteFotos, naechster: seiteNaechster, bilanz: seiteBilanz, neu: seiteFormular, bearbeiten: seiteFormular }[seite](), neu);
   $$('#tabs a').forEach(t => { if (t.getAttribute('href') === '#' + (seite === 'abend' || seite === 'bearbeiten' ? 'treffs' : seite)) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
+  $('meta[name=theme-color]').content = getComputedStyle(document.body).backgroundColor; enden();
   if (blatt.open) fuellen(blatt, probeHtml()); if (gross.open) grossZeichnen(); if (film.open) filmZeichnen();
   merk.seite = seite; merk.id = id;
 }
 
-/* ── Seitenwechsel ── Beim Öffnen eines Abends wachsen seine drei Streifen an ihren neuen Platz. */
+/* ── Seitliche Reihen ── Die Pfeile sind blass, wo es nicht weitergeht, und weg, wenn alles Platz hat. */
+function enden() {
+  for (const r of $$('.rutsche')) {
+    const links = r.scrollLeft < 4, rechts = r.scrollLeft > r.scrollWidth - r.clientWidth - 4, p = $('.pfeile', r.parentElement);
+    p.hidden = links && rechts; p.children[0].setAttribute('aria-disabled', links); p.children[1].setAttribute('aria-disabled', rechts);
+  }
+}
+addEventListener('resize', enden);
+addEventListener('scroll', ev => { if (ev.target.classList && ev.target.classList.contains('rutsche')) enden(); }, { capture: true, passive: true });
+
+/* ── Seitenwechsel ── Beim Öffnen eines Abends wächst sein Titelbild an den neuen Platz. */
 const hoehe = {};
 function wechseln() {
   const vorher = merk.seite, vorherId = merk.id, [seite, id] = wohin(), abendId = seite === 'abend' ? id : vorher === 'abend' ? vorherId : '';
   if (vorher) hoehe[vorher + vorherId] = merk.y || 0; for (const d of [blatt, gross, film]) if (d.open) d.close();
   const zurueck = ['treffs', 'fotos', 'bilanz'].includes(seite) && ['abend', 'bearbeiten', 'neu'].includes(vorher);
   const tun = () => { zeichnen(true); scrollTo(0, zurueck ? hoehe[seite] || 0 : 0); };
-  const taufen = an => { const t = abendId && $(`[data-abend="${abendId}"] .drei`); if (t) $$('.streif', t).forEach((x, i) => { x.style.viewTransitionName = an ? 'streif-' + REIHE[i] : ''; }); };
+  const taufen = an => { const t = abendId && $(`[data-abend="${abendId}"]`); if (t) { $('.bild', t).style.viewTransitionName = an ? 'titelbild' : ''; $('.text,.schild', t).style.viewTransitionName = an ? 'titeltext' : ''; } };
   if (!vorher || !document.startViewTransition || ruhig() || document.hidden) tun();
   else { taufen(true); const v = document.startViewTransition(() => { tun(); taufen(true); }); v.finished.catch(() => {}).then(() => taufen(false)); v.ready.catch(() => {}); }
   if (vorher) inhalt.focus({ preventScroll: true });
 }
 addEventListener('hashchange', wechseln);
-
 addEventListener('scroll', () => { merk.y = scrollY; }, { passive: true });
-matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => zeichnen());
 
 /* ── Meldungen ── */
 let meldeUhr, danach;
@@ -59,7 +68,7 @@ function melde(text, { knopf, tun, danach: d, bleibt } = {}) {
   if (knopf) { const b = document.createElement('button'); b.textContent = knopf; b.onclick = () => { danach = null; meldeWeg(); Promise.resolve(tun()).catch(() => melde('Das hat nicht geklappt.')); }; m.append(b); }
   danach = d || null; ([gross, blatt, film].find(d => d.open) || document.body).append(m); if (!bleibt) meldeUhr = setTimeout(meldeWeg, knopf ? 8000 : 4200);
 }
-const sichern = (p, text = 'Speichern hat nicht geklappt.') => p.catch(e => melde(text + ' ' + (e && e.message || '')));
+const sichern = (p, text = 'Speichern hat nicht geklappt.') => p.catch(e => melde(text + ' ' + warum(e)));
 
 /* ── Foto groß ── */
 const grossListe = () => merk.seite === 'abend' ? alleFotos([abend(merk.id)]) : alleFotos().filter(f => !merk.filter || f.art === merk.filter);
@@ -68,8 +77,12 @@ const grossHin = weich => { const b = $('.bahn', gross); b.scrollTo({ left: merk
 gross.addEventListener('scroll', ev => { const b = ev.target; if (!b.classList.contains('bahn')) return; clearTimeout(merk.bahn); merk.bahn = setTimeout(() => { const i = Math.round(b.scrollLeft / b.clientWidth); if (i !== merk.gross && gross.open) { merk.gross = i; grossZeichnen(); } }, 90); }, true);
 
 /* ── Rückblick ── Die Uhr ist die Animation des Balkens oben: anhalten heißt Animation anhalten, und ohne Animation läuft nichts von selbst. */
-const filmZeichnen = () => { const a = abend(merk.id); if (!a) { film.close(); return; } merk.film = Math.min(merk.film, schritte(a).length - 1); film.classList.toggle('steht', merk.filmSteht); fuellen(film, rueckblickHtml(a, merk.film, merk.filmSteht)); };
-const filmHin = n => { const l = schritte(abend(merk.id)).length; if (merk.film + n < 0 || merk.film + n >= l) return; merk.film += n; filmZeichnen(); };
+function filmZeichnen() {
+  const a = abend(merk.filmId); if (!a) { film.close(); return; }
+  const l = schritte(a); merk.film = Math.min(merk.film, l.length - 1); film.dataset.ton = a.nr % 4; film.classList.toggle('steht', merk.filmSteht);
+  fuellen(film, rueckblickHtml(a, merk.film, merk.filmSteht)); const n = l[merk.film + 1]; if (n && n.foto) new Image().src = Speicher.bildUrl(n.foto.id);
+}
+const filmHin = n => { const l = schritte(abend(merk.filmId)).length; if (merk.film + n < 0 || merk.film + n >= l) return; merk.film += n; filmZeichnen(); };
 film.addEventListener('animationend', ev => { if (ev.animationName === 'strecke') filmHin(1); });
 
 /* ── Was beim Antippen passiert ── */
@@ -78,9 +91,16 @@ const TUN = {
   probe() { blatt.innerHTML = probeHtml(); blatt.showModal(); blatt.scrollTop = 0; },
   zu(w, e) { e.closest('dialog').close(); },
   name: w => sichern(setzeEinst({ name: w })),
-  farbe: w => sichern(setzeEinst({ farbe: w })),
-  gang(w) { if (merk.an === w && abend(merk.id)[w].foto) { TUN.gross(abend(merk.id)[w].foto.id); return; } merk.an = w; zeichnen(); },
-  film() { merk.film = 0; merk.filmSteht = false; film.replaceChildren(); film.showModal(); filmZeichnen(); },
+  /* Ohne Angabe kommt der nächste Look dran. Jedes Gerät bleibt bei seinem, wer noch keinen gewählt hat, sieht den zuletzt gewählten. Darum stört es nicht, wenn jemand nicht speichern darf. */
+  look(w) {
+    const l = Object.keys(LOOKS), neu = LOOKS[w] ? w : l[(l.indexOf(look()) + 1) % l.length], tun = () => { merk.look = neu; zeichnen(); };
+    if (!document.startViewTransition || ruhig() || document.hidden) tun(); else document.startViewTransition(tun).ready.catch(() => {});
+    if (!blatt.open) melde(`Look ${l.indexOf(neu) + 1}: ${LOOKS[neu][0]}`);
+    try { localStorage.setItem('dreierlei:look', neu); } catch (e) { /* gesperrt */ }
+    setzeEinst({ look: neu }).catch(() => {});
+  },
+  rutsch(w, e) { const r = $('.rutsche', e.closest('section')), [a, b] = r.children; r.scrollBy({ left: w * (b ? b.offsetLeft - a.offsetLeft : a.offsetWidth), behavior: ruhig() ? 'instant' : 'smooth' }); },
+  film(w) { merk.filmId = w; merk.film = 0; merk.filmSteht = false; film.replaceChildren(); film.showModal(); filmZeichnen(); },
   filmhin: w => filmHin(+w),
   filmhalt() { merk.filmSteht = !merk.filmSteht; filmZeichnen(); },
   filter(w) { merk.filter = w; zeichnen(); },
@@ -88,7 +108,7 @@ const TUN = {
   zutaten() { merk.alleZutaten = !merk.alleZutaten; zeichnen(); },
   /* Die Namen wandern sichtbar ins nächste Feld. */
   drehen() {
-    const tun = () => sichern(setzeEinst(e => ({ drehung: e.drehung + 1 }))), taufen = an => $$('.feld b').forEach(b => { b.style.viewTransitionName = an ? 'name-' + b.dataset.name : ''; });
+    const tun = () => sichern(setzeEinst(e => ({ drehung: e.drehung + 1 }))), taufen = an => $$('.rolle b').forEach(b => { b.style.viewTransitionName = an ? 'name-' + b.dataset.name : ''; });
     if (!document.startViewTransition || ruhig() || document.hidden) { tun(); return; }
     taufen(true); const v = document.startViewTransition(async () => { await Speicher.bereit; tun(); await 0; await 0; taufen(true); }); v.finished.catch(() => {}).then(() => taufen(false)); v.ready.catch(() => {});
   },
