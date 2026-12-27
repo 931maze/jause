@@ -5,8 +5,9 @@
    Für die Online-Version kommt hier eine vierte dazu (Google-Teil wie beim Jause-O-Mat);
    der Rest der App merkt davon nichts. */
 const Speicher = (() => {
-  const SAMMLUNGEN = ['abende', 'wuensche', 'app'];
-  const leer = () => ({ abende: {}, wuensche: {}, app: {} });
+  /* saetze: was jeder zu einem Abend schreibt. Ein Eintrag je Abend und Person, so überschreibt keiner den anderen, wenn alle zugleich tippen. */
+  const SAMMLUNGEN = ['abende', 'wuensche', 'app', 'saetze'];
+  const leer = () => Object.fromEntries(SAMMLUNGEN.map(s => [s, {}]));
   let stand = leer(), melden = () => {}, ablage = null, art = 'verbindet', getrennt = false, namenlos = false;
   const fest = leer(), offen = new Map(), kette = {}; // fest = was sicher gespeichert ist, offen = was noch unterwegs ist
   let bereitOk; const bereit = new Promise(r => { bereitOk = r; });

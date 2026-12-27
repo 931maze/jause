@@ -41,13 +41,20 @@ const look = () => [merk.look, einst().look].find(l => LOOKS[l]) || 'kino';
 /* Eigene Fehler sind schon deutsch. Fremde haben ein Kürzel und einen englischen Text, mit dem am Tisch keiner etwas anfängt. */
 const warum = e => !e ? '' : e.code === 'quota_or_state' || e.name === 'QuotaExceededError' ? 'Wahrscheinlich ist der Speicher voll.' : e instanceof DOMException ? 'Dieser Browser lässt es nicht zu.' : e.code ? 'Entweder fehlt das Netz, oder du darfst hier nur schauen.' : e.message || '';
 const person = id => einst().leute.find(p => p.id === id) || { id: '', name: 'Offen', emoji: '' };
+/* Lange Namen schreibt stil.css kleiner, damit sie in ihre Spalte passen. */
+const lang = name => ` style="--z:${Math.max(5, name.length)}"`;
 /* Beim allerersten Besuch bleiben die Namen unsichtbar, bis die echten da sind (.namenlos in stil.css). */
 const wer = (id, mitBild) => person(id).id ? `<span class="wer">${mitBild ? `<b aria-hidden="true">${esc(person(id).emoji)}</b> ` : ''}${esc(person(id).name)}</span>` : '';
+/* Wer gerade das Handy in der Hand hat. Gefragt wird einmal, auf dem Umschlag. */
+const ich = () => person(merk.ich).id;
+/* Jeder hat seine Handschrift und seinen Stift. Ohne Namen gilt der Stift, mit dem auch die Titel geschrieben sind. */
+const hand = id => { const l = einst().leute, i = l.findIndex(p => p.id === id); return i < 0 ? '' : ` data-hand="${+(l[i].hand ?? i)}" data-stift="${i}"`; };
+const gesicht = id => `<span class="gesicht" aria-hidden="true">${person(id).foto ? bild(person(id).foto, false) : esc(person(id).emoji)}</span>`;
 const aufzaehlen = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' und ' + l[l.length - 1];
 
 /* ── Abende ── Beispiele kommen aus daten.js, Gespeichertes mit gleicher id geht vor. */
 const leererGang = () => ({ wer: '', name: '', emoji: '', zutaten: [], foto: null, notiz: '' });
-const ganz = a => ({ titel: '', bei: '', musik: '', sieger: '', nachschlag: 0, ...a, ...Object.fromEntries(REIHE.map(k => [k, { ...leererGang(), ...a[k] }])), ablauf: a.ablauf || [], fotos: a.fotos || [], spruch: { text: '', wer: '', ...a.spruch } });
+const ganz = a => ({ titel: '', bei: '', musik: '', sieger: '', ...a, nachschlag: +a.nachschlag || 0, ...Object.fromEntries(REIHE.map(k => [k, { ...leererGang(), ...a[k] }])), ablauf: a.ablauf || [], fotos: a.fotos || [], saetze: a.saetze || {}, spruch: { text: '', wer: '', ...a.spruch } });
 function abende() {
   const da = Speicher.stand.abende, l = [];
   if (!einst().beispieleAus) for (const b of BEISPIELE) if (!da[b.id]) l.push(ganz(b));
@@ -58,6 +65,14 @@ function abende() {
 const abend = id => abende().find(a => a.id === id);
 const titelVon = a => a.titel || 'Treff Nr. ' + a.nr;
 const gangName = (a, k) => a[k].name || GAENGE[k].name;
+const WIEVIELTER = ['', 'erster', 'zweiter', 'dritter', 'vierter', 'fünfter', 'sechster', 'siebter', 'achter', 'neunter', 'zehnter', 'elfter', 'zwölfter'];
+const wievielter = a => `Unser ${WIEVIELTER[a.nr] || a.nr + '.'} Abend`;
+
+/* ── Sätze ── Was jeder selbst dazu geschrieben hat. Jeder Satz liegt einzeln in der Ablage und geht dem vor, was beim Beispiel steht. */
+const satzVon = (a, id) => ({ text: '', strich: null, ...a.saetze[id], ...Speicher.stand.saetze[a.id + '-' + id] });
+const saetze = a => einst().leute.map(p => ({ ...satzVon(a, p.id), wer: p.id })).filter(s => s.text || s.strich);
+/* Eine Kritzelei. Der Weg kommt aus der Ablage, darum gelten nur Zahlen und die drei Buchstaben, die das Schreibfeld kennt. */
+const kritzel = (k, mal = .72) => k && /^M[MQL\d .-]+$/.test(k.d) ? `<svg class="kritzel" viewBox="0 0 ${+k.w} ${+k.h}" style="width:${(k.w * mal).toFixed(0)}px" aria-hidden="true">${k.d.match(/M[^M]+/g).map((d, i) => `<path d="${d}" pathLength="1" style="--n:${i}"/>`).join('')}</svg>` : '';
 
 /* Vor → Haupt → Nach → Vor: wer zuletzt die Vorspeise hatte, macht jetzt die Hauptspeise. drehung = von Hand weitergedreht. */
 function naechsteKoeche(l = abende()) {
@@ -89,5 +104,7 @@ const rahmen = (f, emoji, lahm) => `<span class="bild${f ? '' : ' leer'}">${f ? 
 /* Titelbild eines Abends: die Hauptspeise, sonst was es eben gibt. */
 const titelFoto = a => ['h', 'n', 'v'].map(k => a[k].foto).find(Boolean) || a.fotos[0] || null;
 const titelBild = (a, lahm) => rahmen(titelFoto(a), REIHE.map(k => a[k].emoji), lahm);
+/* Fotos kleben leicht schief. Wie schief, hängt am Namen, damit es beim nächsten Zeichnen gleich bleibt. */
+const schief = (was, weit = 1.5) => { let n = 583; for (const c of String(was)) n = Math.imul(n ^ c.charCodeAt(0), 16777619); n = Math.imul(n ^ n >>> 13, 1540483477); const x = ((n ^ n >>> 15) >>> 0) % 200 / 100 - 1; return `--d:${((x < 0 ? -1 : 1) * (.4 + Math.abs(x) * .6) * weit).toFixed(2)}deg`; };
 /* Jeder Abend hat seinen eigenen Farbton, im Retro-Look sieht man ihn. */
 const ton = a => `data-ton="${a.nr % 4}"`;

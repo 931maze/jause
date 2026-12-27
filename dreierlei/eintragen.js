@@ -85,8 +85,66 @@ function formularLoeschen() {
   const a = abend(entwurf.id); if (!a) return; const war = Speicher.stand.abende[a.id];
   entwurf = null; entwurfMerken(); location.hash = '#treffs';
   const p = BEISPIELE.some(b => b.id === a.id) ? Speicher.setze('abende', a.id, { weg: true }) : Speicher.loesche('abende', a.id);
-  p.then(() => melde(`„${titelVon(a)}“ ist gelöscht.`, { knopf: 'Rückgängig', tun: () => war ? Speicher.setze('abende', a.id, war) : Speicher.loesche('abende', a.id), danach: () => { if (war) bilderVon(ganz(war)).filter(f => !f.id.startsWith('b:')).forEach(f => Speicher.bildWeg(f.id)); } }), () => melde('Löschen hat nicht geklappt.'));
+  p.then(() => melde(`„${titelVon(a)}“ ist gelöscht.`, { knopf: 'Rückgängig', tun: () => war ? Speicher.setze('abende', a.id, war) : Speicher.loesche('abende', a.id), danach: () => { if (war) bilderVon(ganz(war)).filter(f => !f.id.startsWith('b:')).forEach(f => Speicher.bildWeg(f.id)); for (const p of einst().leute) if (Speicher.stand.saetze[a.id + '-' + p.id]) Speicher.loesche('saetze', a.id + '-' + p.id).catch(() => {}); } }), () => melde('Löschen hat nicht geklappt.'));
 }
+
+/* ── Schreiben ── Eine leere Seite zu einem Abend. Das Handy kann reihum gehen: oben wird gewechselt, gesichert wird alles auf einmal.
+   je = { Person: { text, striche: Wege im Schreibfeld, strich: dasselbe zugeschnitten zum Speichern, war: so liegt es in der Ablage } }
+   Was hier niemand anrührt, folgt der Ablage und wird auch nicht gespeichert. Sonst ginge verloren, was wer anderer gerade am eigenen Handy schreibt. */
+let brief = null; const BRIEF = 'dreierlei:brief-', FELD = [320, 150];
+const briefMerken = () => { try { localStorage.setItem(BRIEF + brief.abend, JSON.stringify({ ...brief, live: '' })); } catch (e) { /* gesperrt */ } };
+const briefWeg = () => { const war = brief; brief = null; try { localStorage.removeItem(BRIEF + war.abend); } catch (e) { /* gesperrt */ } return war; };
+const angeruehrt = s => s.text.trim() !== s.war.text || (s.strich || {}).d !== s.war.d;
+const schieben = (d, dx, dy) => d.replace(/(-?\d+) (-?\d+)/g, (_, x, y) => `${+x + dx} ${+y + dy}`);
+function zuschneiden(striche) {
+  const p = striche.flatMap(d => [...d.matchAll(/(-?\d+) (-?\d+)/g)].map(m => [+m[1], +m[2]])); if (!p.length) return null;
+  const x = Math.min(...p.map(q => q[0])) - 6, y = Math.min(...p.map(q => q[1])) - 6; return { w: Math.max(...p.map(q => q[0])) - x + 6, h: Math.max(...p.map(q => q[1])) - y + 6, d: schieben(striche.join(''), -x, -y) };
+}
+/* Rundet die Ecken zwischen den Punkten ab, die der Finger hinterlässt. */
+function glatt(p) {
+  const r = p.map(q => q.map(Math.round)), m = (a, b) => Math.round((a + b) / 2); if (r.length < 2) return `M${r[0].join(' ')}L${r[0][0] + 1} ${r[0][1]}`;
+  return `M${r[0].join(' ')}` + r.slice(1, -1).map((q, i) => `Q${q.join(' ')} ${m(q[0], r[i + 2][0])} ${m(q[1], r[i + 2][1])}`).join('') + `L${r[r.length - 1].join(' ')}`;
+}
+function briefFuer(a) {
+  if (!brief || brief.abend !== a.id) { let m = null; try { m = JSON.parse(localStorage.getItem(BRIEF + a.id)); } catch (e) { /* nichts gemerkt */ } brief = m && m.je ? m : { abend: a.id, wer: '', je: {} }; }
+  if (merk.schreiber) { brief.wer = merk.schreiber; merk.schreiber = ''; }
+  if (!person(brief.wer).id) brief.wer = ich() || (einst().leute.find(p => !satzVon(a, p.id).text) || einst().leute[0]).id;
+  if (!brief.je[brief.wer] || !angeruehrt(brief.je[brief.wer])) { const { text, strich: s } = satzVon(a, brief.wer), da = brief.je[brief.wer]; if (!da || da.war.text !== text || da.war.d !== (s || {}).d) brief.je[brief.wer] = { text, strich: s, war: { text, d: (s || {}).d }, striche: s ? schieben(s.d, Math.round((FELD[0] - s.w) / 2), Math.round((FELD[1] - s.h) / 2)).match(/M[^M]+/g) : [] }; }
+  return brief.je[brief.wer];
+}
+const briefNeues = () => Object.entries(brief.je).filter(([, s]) => angeruehrt(s));
+function seiteSchreiben(a) {
+  const s = briefFuer(a), p = person(brief.wer), wege = [...s.striche, ...(brief.live ? [brief.live] : [])];
+  return `<header class="band seitenkopf"><h1>${esc(titelVon(a))}</h1><p class="wann">${datum(a.datum, 'lang')}</p></header>
+  <form class="formular brief" data-form="satz" novalidate>${leuteWahl('s-wer', brief.wer, 'Wer schreibt?')}
+    <div class="bogen"${hand(brief.wer)}><label class="sr" for="s-text">Was ist dir geblieben, ${esc(p.name)}?</label><div class="wachs" data-text="${esc(s.text)}"><textarea id="s-text" data-satz="1" maxlength="600" placeholder="Was ist dir geblieben, ${esc(p.name)}?">${esc(s.text)}</textarea></div>
+      <div class="tafel"><svg data-tafel="1" viewBox="0 0 ${FELD.join(' ')}" role="img" aria-label="Feld zum Unterschreiben und Kritzeln">${wege.map(d => `<path d="${esc(d)}"/>`).join('')}</svg>${wege.length ? '' : '<span>Unterschreib mit dem Finger oder kritzel was dazu</span>'}</div></div>
+    ${s.striche.length ? '<button type="button" class="textknopf" data-tu="s-zurueck">Letzten Strich weg</button>' : ''}
+    <div class="schnell" role="group" aria-label="Falls dir nichts einfällt">${ANSTOSS.map((t, i) => `<button type="button" data-tu="s-anstoss" data-wert="${i}">${esc(t.replace(':', ''))}</button>`).join('')}</div>
+    <div class="sichern"><button class="knopf"${merk.speichert ? ' disabled' : ''}>${ic('haken')}Speichern</button></div></form>`;
+}
+async function briefSpeichern() {
+  if (merk.speichert) return; await Speicher.bereit; const a = abend(brief.abend); if (!a) { location.hash = '#treffs'; return; }
+  const neu = briefNeues(); if (!neu.length && !saetze(a).some(s => s.wer === brief.wer)) { melde('Ein Wort reicht schon. Oder ein Kritzler.'); $('#s-text').focus(); return; }
+  merk.speichert = true; zeichnen();
+  try {
+    await Promise.all(neu.map(([id, s]) => Speicher.setze('saetze', a.id + '-' + id, { abend: a.id, wer: id, text: s.text.trim(), strich: s.strich, zeit: Date.now() })));
+    if (!ich()) TUN.ich(brief.wer);
+    briefWeg(); merk.speichert = false; location.hash = '#abend-' + a.id;
+    const n = einst().leute.find(p => !saetze(abend(a.id)).some(s => s.wer === p.id)); melde('Gespeichert.', n && neu.length ? { knopf: `${n.name} ist dran`, tun: () => TUN.schreibt(a.id + ' ' + n.id) } : {});
+  } catch (e) { merk.speichert = false; zeichnen(); melde('Speichern hat nicht geklappt. ' + warum(e)); }
+}
+/* Mit dem Finger zeichnen. Der Strich, der gerade entsteht, steht in brief.live, damit ihn ein Neuzeichnen nicht verschluckt. */
+addEventListener('pointerdown', ev => {
+  const t = ev.target.closest('[data-tafel]'); if (!t || !brief || brief.live) return; ev.preventDefault();
+  const r = t.getBoundingClientRect(), hier = m => [m.clientX - r.left, m.clientY - r.top].map((w, i) => Math.min(FELD[i] - 4, Math.max(4, w / [r.width, r.height][i] * FELD[i]))), p = [hier(ev)];
+  const zug = m => { if (m.pointerId !== ev.pointerId) return; for (const c of m.getCoalescedEvents ? m.getCoalescedEvents() : [m]) { const q = hier(c), l = p[p.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) > 2.5) p.push(q); } brief.live = glatt(p); zeichnen(); };
+  const aus = m => {
+    if (m.pointerId !== ev.pointerId) return; removeEventListener('pointermove', zug); removeEventListener('pointerup', aus); removeEventListener('pointercancel', aus); if (!brief) return;
+    const s = brief.je[brief.wer]; brief.live = ''; if (s.striche.join('').length > 9000) melde('Mehr passt nicht hin.'); else { s.striche = [...s.striche, glatt(p)]; s.strich = zuschneiden(s.striche); } briefMerken(); zeichnen();
+  };
+  brief.live = glatt(p); zeichnen(); addEventListener('pointermove', zug); addEventListener('pointerup', aus); addEventListener('pointercancel', aus);
+});
 
 /* ── Fotos ── */
 /* Aufnahmezeit aus dem JPEG lesen (EXIF, Feld 0x9003). Gibt { datum, zeit } oder null. */
@@ -127,6 +185,10 @@ async function dateienAnnehmen(dateien, ziel) {
       if (!entwurf) return;
       for (const { zeit, blob } of da) { const url = URL.createObjectURL(blob); frisch[url] = blob; if (ziel === 'f-gang') entwurf[merk.gang].foto = { id: url, z: 1, x: 50, y: 50 }; else entwurf.fotos.push({ id: url, text: '', t: passtZu(entwurf, zeit) ? zeit.zeit : '' }); }
       entwurfMerken(); zeichnen(); meldeWeg(); if (fehler) melde(fehler); return;
+    }
+    if (ziel === 'person') {
+      const id = merk.person, alt = person(id).foto, neu = await Speicher.bildHoch(da[0].blob);
+      await setzeEinst(x => ({ leute: x.leute.map(p => p.id === id ? { ...p, foto: { id: neu, z: 1, x: 50, y: 35 } } : p) })); if (alt) Speicher.bildWeg(alt.id); melde('Das Bild klebt.'); return;
     }
     if (REIHE.includes(ziel)) { const neu = await Speicher.bildHoch(da[0].blob), a = abend(id); a[ziel].foto = { id: neu, z: 1, x: 50, y: 50 }; await speichereAbend(a); melde('Das Foto ist da.'); return; }
     /* Auf der Fotoseite sucht sich jedes Foto über das Aufnahmedatum seinen Abend, sonst kommt es zum neuesten. */
