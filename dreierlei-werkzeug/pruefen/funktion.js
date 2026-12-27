@@ -17,7 +17,7 @@ const neu = async (b, extra = {}) => {
   await p.clock.install({ time: new Date('2026-12-26T21:40:00+01:00') }); return p;
 };
 const auf = async (p, h = '') => { await p.goto(await adresse + '#' + h); await p.waitForTimeout(350); };
-const text = (p, s) => p.locator(s).first().innerText();
+const text = async (p, s) => (await p.locator(s).first().innerText()).replace(/\u00a0/g, ' ');
 const ende = async (b, name, seiten) => {
   seiten.forEach(p => p.fehler.forEach(f => schlecht.push('Konsole: ' + f))); await b.close(); server.close();
   console.log(name, ok + ' in Ordnung', schlecht.length ? '\nFEHLER:\n' + schlecht.join('\n') : ''); process.exitCode = schlecht.length ? 1 : 0;

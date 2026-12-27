@@ -1,6 +1,6 @@
 /* Hält alles zusammen: welche Seite, zeichnen, tippen, melden. */
-const merk = { seite: '', id: '', filter: '', wunsch: '', zutat: '', regalAuf: false, gang: 'v', suche: '', speichert: false, gross: null };
-const kopf = $('#kopf'), inhalt = $('#inhalt'), blatt = $('#blatt'), gross = $('#gross');
+const merk = { seite: '', id: '', an: 'h', filter: '', wunsch: '', zutat: '', alleZutaten: false, gang: 'v', suche: '', speichert: false, gross: null, film: 0, filmSteht: false };
+const kopf = $('#kopf'), inhalt = $('#inhalt'), blatt = $('#blatt'), gross = $('#gross'), film = $('#film');
 
 /* ── Zeichnen ── */
 /* Nur ändern, was anders ist: so laufen Übergänge weiter, und niemand verliert beim Tippen den Cursor. */
@@ -22,38 +22,34 @@ function wohin() {
 }
 function zeichnen(neu) {
   let [seite, id] = wohin(); const a = id ? abend(id) : null, e = einst();
-  if (id && !a) { if (Speicher.art === 'verbindet') { fuellen(kopf, kopfHtml('')); fuellen(inhalt, '<div class="band leerstand"><p>Einen Moment …</p></div>', true); return; } seite = 'treffs'; }
+  if (id && !a) { if (Speicher.art === 'verbindet') { fuellen(kopf, kopfHtml('')); fuellen(inhalt, '<div class="band leerstand"><p class="leise">Einen Moment …</p></div>', true); return; } seite = 'treffs'; }
   const formular = seite === 'neu' || seite === 'bearbeiten';
   if (formular && (!entwurf || (seite === 'neu' ? !entwurf.neu : entwurf.id !== id))) { const alt = entwurfHolen(); entwurf = alt && (seite === 'neu' ? alt.neu : alt.id === id) ? alt : seite === 'neu' ? neuerEntwurf() : { ...JSON.parse(JSON.stringify(a)), war: a.fotos.map(f => f.id) }; merk.gang = 'v'; merk.suche = ''; }
-  const tuch = seite === 'abend' ? a.tuch : formular ? entwurf.tuch : (abende()[0] || { tuch: 'rot' }).tuch;
-  document.documentElement.dataset.tuch = tuch; $('meta[name=theme-color]').content = (TUECHER[tuch] || TUECHER.rot).tief;
+  if (merk.seite !== seite || merk.id !== id) { merk.an = 'h'; merk.film = 0; }
+  document.documentElement.dataset.farbe = FARBEN[e.farbe] ? e.farbe : 'abend'; $('meta[name=theme-color]').content = getComputedStyle(document.body).backgroundColor;
   document.body.className = (e.kamera ? 'kamera' : 'ohne-kamera') + (formular ? ' im-formular' : '') + (Speicher.namenlos ? ' namenlos' : ''); document.title = seite === 'treffs' ? appName() : (seite === 'abend' ? titelVon(a) : formular ? kopfTitel(seite) : SEITEN[seite]) + ' – ' + appName();
-  kopf.className = 'kopf' + (['fotos', 'naechster', 'bilanz'].includes(seite) ? ' klein' : '');
   fuellen(kopf, kopfHtml(seite, a), neu); fuellen(inhalt, { treffs: seiteTreffs, abend: () => seiteAbend(a), fotos: seiteFotos, naechster: seiteNaechster, bilanz: seiteBilanz, neu: seiteFormular, bearbeiten: seiteFormular }[seite](), neu);
   $$('#tabs a').forEach(t => { if (t.getAttribute('href') === '#' + (seite === 'abend' || seite === 'bearbeiten' ? 'treffs' : seite)) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
-  if (blatt.open) fuellen(blatt, probeHtml()); if (gross.open) grossZeichnen();
-  merk.seite = seite; merk.id = id; kerze();
+  if (blatt.open) fuellen(blatt, probeHtml()); if (gross.open) grossZeichnen(); if (film.open) filmZeichnen();
+  merk.seite = seite; merk.id = id;
 }
-const kopfTitel = s => s === 'neu' ? 'Neuer Treff' : 'Treff bearbeiten';
 
-/* ── Seitenwechsel ── Beim Öffnen eines Abends rutschen die drei Teller an ihren neuen Platz. */
+/* ── Seitenwechsel ── Beim Öffnen eines Abends wachsen seine drei Streifen an ihren neuen Platz. */
 const hoehe = {};
 function wechseln() {
   const vorher = merk.seite, vorherId = merk.id, [seite, id] = wohin(), abendId = seite === 'abend' ? id : vorher === 'abend' ? vorherId : '';
-  if (vorher) hoehe[vorher + vorherId] = merk.y || 0; if (blatt.open) blatt.close(); if (gross.open) gross.close();
+  if (vorher) hoehe[vorher + vorherId] = merk.y || 0; for (const d of [blatt, gross, film]) if (d.open) d.close();
   const zurueck = ['treffs', 'fotos', 'bilanz'].includes(seite) && ['abend', 'bearbeiten', 'neu'].includes(vorher);
-  const tun = () => { zeichnen(true); scrollTo(0, zurueck ? hoehe[seite] || 0 : 0); kerze(); };
-  const taufen = an => { const t = abendId && $(`.tisch[data-abend="${abendId}"]`); if (t) $$('.teller', t).forEach(x => { x.style.viewTransitionName = an ? 'teller-' + x.dataset.gang : ''; }); };
+  const tun = () => { zeichnen(true); scrollTo(0, zurueck ? hoehe[seite] || 0 : 0); };
+  const taufen = an => { const t = abendId && $(`[data-abend="${abendId}"] .drei`); if (t) $$('.streif', t).forEach((x, i) => { x.style.viewTransitionName = an ? 'streif-' + REIHE[i] : ''; }); };
   if (!vorher || !document.startViewTransition || ruhig() || document.hidden) tun();
   else { taufen(true); const v = document.startViewTransition(() => { tun(); taufen(true); }); v.finished.catch(() => {}).then(() => taufen(false)); v.ready.catch(() => {}); }
   if (vorher) inhalt.focus({ preventScroll: true });
 }
 addEventListener('hashchange', wechseln);
 
-/* Kerze: wie weit der Abend schon an der Bildmitte vorbei ist */
-function kerze() { const u = $('.uhr'); if (!u) return; const r = u.getBoundingClientRect(); u.style.setProperty('--p', Math.min(1, Math.max(0, (innerHeight * .5 - r.top) / r.height)).toFixed(4)); }
-addEventListener('scroll', () => { merk.y = scrollY; requestAnimationFrame(kerze); }, { passive: true });
-let breite = innerWidth; addEventListener('resize', () => { kerze(); if (merk.seite === 'bilanz' && (breite < 640) !== (innerWidth < 640) || (breite < 1000) !== (innerWidth < 1000)) zeichnen(); breite = innerWidth; });
+addEventListener('scroll', () => { merk.y = scrollY; }, { passive: true });
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => zeichnen());
 
 /* ── Meldungen ── */
 let meldeUhr, danach;
@@ -61,7 +57,7 @@ const meldeWeg = () => { clearTimeout(meldeUhr); $$('.meldung').forEach(m => m.r
 function melde(text, { knopf, tun, danach: d, bleibt } = {}) {
   meldeWeg(); const m = document.createElement('div'); m.className = 'meldung'; m.setAttribute('role', 'status'); m.textContent = text;
   if (knopf) { const b = document.createElement('button'); b.textContent = knopf; b.onclick = () => { danach = null; meldeWeg(); Promise.resolve(tun()).catch(() => melde('Das hat nicht geklappt.')); }; m.append(b); }
-  danach = d || null; (gross.open ? gross : blatt.open ? blatt : document.body).append(m); if (!bleibt) meldeUhr = setTimeout(meldeWeg, knopf ? 8000 : 4200);
+  danach = d || null; ([gross, blatt, film].find(d => d.open) || document.body).append(m); if (!bleibt) meldeUhr = setTimeout(meldeWeg, knopf ? 8000 : 4200);
 }
 const sichern = (p, text = 'Speichern hat nicht geklappt.') => p.catch(e => melde(text + ' ' + (e && e.message || '')));
 
@@ -71,16 +67,31 @@ const grossZeichnen = () => { const l = grossListe(); if (!l.length) { gross.clo
 const grossHin = weich => { const b = $('.bahn', gross); b.scrollTo({ left: merk.gross * b.clientWidth, behavior: weich && !ruhig() ? 'smooth' : 'instant' }); };
 gross.addEventListener('scroll', ev => { const b = ev.target; if (!b.classList.contains('bahn')) return; clearTimeout(merk.bahn); merk.bahn = setTimeout(() => { const i = Math.round(b.scrollLeft / b.clientWidth); if (i !== merk.gross && gross.open) { merk.gross = i; grossZeichnen(); } }, 90); }, true);
 
+/* ── Rückblick ── Die Uhr ist die Animation des Balkens oben: anhalten heißt Animation anhalten, und ohne Animation läuft nichts von selbst. */
+const filmZeichnen = () => { const a = abend(merk.id); if (!a) { film.close(); return; } merk.film = Math.min(merk.film, schritte(a).length - 1); film.classList.toggle('steht', merk.filmSteht); fuellen(film, rueckblickHtml(a, merk.film, merk.filmSteht)); };
+const filmHin = n => { const l = schritte(abend(merk.id)).length; if (merk.film + n < 0 || merk.film + n >= l) return; merk.film += n; filmZeichnen(); };
+film.addEventListener('animationend', ev => { if (ev.animationName === 'strecke') filmHin(1); });
+
 /* ── Was beim Antippen passiert ── */
 const G = () => entwurf[merk.gang];
 const TUN = {
   probe() { blatt.innerHTML = probeHtml(); blatt.showModal(); blatt.scrollTop = 0; },
   zu(w, e) { e.closest('dialog').close(); },
   name: w => sichern(setzeEinst({ name: w })),
+  farbe: w => sichern(setzeEinst({ farbe: w })),
+  gang(w) { if (merk.an === w && abend(merk.id)[w].foto) { TUN.gross(abend(merk.id)[w].foto.id); return; } merk.an = w; zeichnen(); },
+  film() { merk.film = 0; merk.filmSteht = false; film.replaceChildren(); film.showModal(); filmZeichnen(); },
+  filmhin: w => filmHin(+w),
+  filmhalt() { merk.filmSteht = !merk.filmSteht; filmZeichnen(); },
   filter(w) { merk.filter = w; zeichnen(); },
   zutat(w) { merk.zutat = merk.zutat === w ? '' : w; zeichnen(); },
-  regal() { merk.regalAuf = !merk.regalAuf; zeichnen(); },
-  drehen: () => sichern(setzeEinst(e => ({ drehung: e.drehung + 1 }))),
+  zutaten() { merk.alleZutaten = !merk.alleZutaten; zeichnen(); },
+  /* Die Namen wandern sichtbar ins nächste Feld. */
+  drehen() {
+    const tun = () => sichern(setzeEinst(e => ({ drehung: e.drehung + 1 }))), taufen = an => $$('.feld b').forEach(b => { b.style.viewTransitionName = an ? 'name-' + b.dataset.name : ''; });
+    if (!document.startViewTransition || ruhig() || document.hidden) { tun(); return; }
+    taufen(true); const v = document.startViewTransition(async () => { await Speicher.bereit; tun(); await 0; await 0; taufen(true); }); v.finished.catch(() => {}).then(() => taufen(false)); v.ready.catch(() => {});
+  },
   gastgeber: w => sichern(setzeEinst(e => ({ bei: e.bei === w ? '' : w }))),
   async nachschlag(w) { await Speicher.bereit; const a = abend(merk.id); a.nachschlag = Math.min(9, Math.max(0, a.nachschlag + +w)); sichern(speichereAbend(a)); },
   async wunschweg(w) {
@@ -91,12 +102,12 @@ const TUN = {
   blaettern(w) { merk.gross = Math.min(grossListe().length - 1, Math.max(0, merk.gross + +w)); grossZeichnen(); grossHin(true); },
   async fotoweg(w) {
     await Speicher.bereit; const f = grossListe().find(x => x.id === w), a = abend(f.a.id), alt = a.fotos; gross.close(); a.fotos = alt.filter(x => x.id !== w);
-    sichern(speichereAbend(a).then(() => melde('Foto abgenommen.', { knopf: 'Rückgängig', tun: () => { const n = abend(a.id); n.fotos = alt; return speichereAbend(n); }, danach: () => { if (!w.startsWith('b:')) Speicher.bildWeg(w); } })));
+    sichern(speichereAbend(a).then(() => melde('Foto gelöscht.', { knopf: 'Rückgängig', tun: () => { const n = abend(a.id); n.fotos = alt; return speichereAbend(n); }, danach: () => { if (!w.startsWith('b:')) Speicher.bildWeg(w); } })));
   },
   abbrechen() { const neu = entwurf && entwurf.neu, id = entwurf && entwurf.id, war = entwurf; entwurf = null; entwurfMerken(); location.hash = neu || !id ? '#treffs' : '#abend-' + id; if (war && (war.v.name || war.h.name || war.n.name)) melde('Nichts gespeichert.', { knopf: 'Doch weitermachen', tun: () => { entwurf = war; entwurfMerken(); location.hash = neu ? '#neu' : '#bearbeiten-' + id; } }); },
   /* Formular */
-  'f-gang'(w) { merk.gang = w; merk.suche = ''; zeichnen(); const b = $('#block-gang'), r = b.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * .6) b.scrollIntoView({ behavior: ruhig() ? 'instant' : 'smooth' }); },
-  'f-wer'(w) { G().wer = w; }, 'f-bei'(w) { entwurf.bei = entwurf.bei === w ? '' : w; }, 'f-tuch'(w) { entwurf.tuch = w; }, 'f-spruch'(w) { entwurf.spruch.wer = entwurf.spruch.wer === w ? '' : w; }, 'f-sieger'(w) { entwurf.sieger = entwurf.sieger === w ? '' : w; },
+  'f-gang'(w) { merk.gang = w; merk.suche = ''; zeichnen(); const b = $('.probebild'); if (b.getBoundingClientRect().top < 0) b.scrollIntoView({ behavior: ruhig() ? 'instant' : 'smooth' }); },
+  'f-wer'(w) { G().wer = w; }, 'f-bei'(w) { entwurf.bei = entwurf.bei === w ? '' : w; }, 'f-spruch'(w) { entwurf.spruch.wer = entwurf.spruch.wer === w ? '' : w; }, 'f-sieger'(w) { entwurf.sieger = entwurf.sieger === w ? '' : w; },
   'f-emoji'(w) { G().emoji = w; G().emojiFest = true; },
   'f-zutat'(w) { const g = G(); g.zutaten = g.zutaten.includes(w) ? g.zutaten.filter(x => x !== w) : [...g.zutaten, w]; },
   'f-eigene'() { const t = '+' + merk.suche.trim(), g = G(); if (!g.zutaten.includes(t)) g.zutaten = [...g.zutaten, t]; merk.suche = ''; },
@@ -108,7 +119,6 @@ const TUN = {
 document.addEventListener('click', ev => {
   const e = ev.target.closest('[data-tu]');
   if (e && !e.disabled) { const t = e.dataset.tu; TUN[t](e.dataset.wert, e); if (t.startsWith('f-') && entwurf && t !== 'f-gang') { entwurfMerken(); zeichnen(); if (merk.fokus) { $(merk.fokus)?.focus(); merk.fokus = ''; } } return; }
-  const t = ev.target.closest('.tisch a.teller'); if (t && merk.seite === 'abend') { ev.preventDefault(); $('#gang-' + t.dataset.gang).scrollIntoView({ behavior: ruhig() ? 'instant' : 'smooth' }); }
   if (ev.target === blatt || ev.target === gross) ev.target.close();
   const tab = ev.target.closest('#tabs a[aria-current]'); if (tab && tab.hash === '#' + merk.seite) { ev.preventDefault(); scrollTo({ top: 0, behavior: ruhig() ? 'instant' : 'smooth' }); }
 });
@@ -138,7 +148,10 @@ document.addEventListener('submit', ev => {
   const t = merk.wunsch.trim(); if (!t) { $('#wunsch').focus(); return; } merk.wunsch = '';
   sichern(Speicher.setze('wuensche', Speicher.neueId(), { emoji: (erkenne(t) || {}).emoji || '🍽️', text: t, zeit: Date.now() }));
 });
-document.addEventListener('keydown', ev => { if (gross.open && /^Arrow(Left|Right)$/.test(ev.key)) { ev.preventDefault(); TUN.blaettern(ev.key === 'ArrowLeft' ? -1 : 1); } });
+document.addEventListener('keydown', ev => {
+  if (!(gross.open || film.open) || !/^Arrow(Left|Right)$/.test(ev.key)) return;
+  ev.preventDefault(); const r = ev.key === 'ArrowLeft' ? -1 : 1; if (film.open) filmHin(r); else TUN.blaettern(r);
+});
 
 /* ── Los ── */
 function los(vorher) {

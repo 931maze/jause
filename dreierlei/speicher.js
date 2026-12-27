@@ -117,6 +117,6 @@ const Speicher = (() => {
     async bildHoch(blob) { await bereit; return ablage.bildHoch(blob); },
     async bildWeg(id) { await bereit; try { await ablage.bildWeg(id); } catch (e) { /* ein verwaistes Bild stört niemanden */ } },
     /* b:… = mitgeliefertes Beispielbild, blob:… = gerade ausgewählt und noch nicht gespeichert */
-    bildUrl(id) { return !id ? '' : id.startsWith('b:') ? 'bilder/' + id.slice(2) + '.webp' : id.startsWith('blob:') ? id : ablage ? ablage.bildUrl(id) : ''; },
+    bildUrl(id) { return !id ? '' : id.startsWith('b:') ? 'bilder/foto-' + id.slice(2) + '.webp' : id.startsWith('blob:') ? id : ablage ? ablage.bildUrl(id) : ''; },
   };
 })();
