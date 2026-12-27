@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="de-AT" data-tuch="rot">
+<head>
+<meta charset="utf-8">
+<title>Dreierlei – Probe</title>
+<meta name="claude:search" content="Probe einer Erinnerungs-App für drei Freunde, die reihum Vorspeise, Hauptspeise und Nachspeise kochen. Jeder Kochabend liegt als gedeckter Tisch von oben da, mit Tellern, Fotos, Zutaten-Emojis, Abendverlauf an einer Kerze und Kalorien-Bon. Neue Treffs und Fotos lassen sich eintragen. Bunt und nostalgisch, wie ein Kochtagebuch, Rezeptalbum oder Dinner-Club-Archiv.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#a81f17">
+<link rel="icon" href="bilder/symbol-64.png">
+<link rel="apple-touch-icon" href="bilder/symbol-180.png">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body class="kamera">
+<header id="kopf" class="kopf"></header>
+<main id="inhalt" tabindex="-1"><noscript><p class="band">Diese Seite braucht JavaScript.</p></noscript></main>
+
+<nav id="tabs" class="tabs" aria-label="Hauptmenü">
+  <a href="#treffs"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5.6"/><circle cx="12" cy="12" r="2.6"/><path d="M2.5 4v4a1.5 1.5 0 0 0 3 0V4M4 9.5V20M20.5 20v-6.5H19C19 8.5 19.5 5.5 20.5 4z"/></svg>Treffs</a>
+  <a href="#fotos"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.6"/><path d="M7.2 6.2h9.6v8.6H7.2z"/></svg>Fotos</a>
+  <a href="#neu" class="plus" aria-label="Neuen Treff eintragen"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></a>
+  <a href="#naechster"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 11A7.7 7.7 0 0 1 18 7l2 2.2M20 4v5.2h-5.2M19.5 13A7.7 7.7 0 0 1 6 17l-2-2.2M4 20v-5.2h5.2"/></svg>Nächster</a>
+  <a href="#bilanz"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M5 7c0 1.9 3 3 7 3s7-1.1 7-3M3 12h18M5 12c0 1.9 3 3 7 3s7-1.1 7-3M3 17h18M5 17c0 1.9 3 3 7 3s7-1.1 7-3"/></svg>Bilanz</a>
+</nav>
+
+<dialog id="blatt" class="blatt" aria-label="Zum Ausprobieren"></dialog>
+<dialog id="gross" class="gross" aria-label="Foto groß"></dialog>
+
+<script src="daten.js"></script>
+<script src="speicher.js"></script>
+<script src="tisch.js"></script>
+<script src="seiten.js"></script>
+<script src="eintragen.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
