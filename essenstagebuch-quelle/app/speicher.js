@@ -11,8 +11,11 @@ const Speicher = (() => {
   const klon = x => JSON.parse(JSON.stringify(x));
   const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const fehler = (code, text) => Object.assign(new Error(text), { code, eigen: true });
-  const lesen = k => { try { return JSON.parse(localStorage.getItem('essenstagebuch:' + k)); } catch (e) { return null; } };
-  const halten = (k, w) => { try { if (w == null) localStorage.removeItem('essenstagebuch:' + k); else localStorage.setItem('essenstagebuch:' + k, JSON.stringify(w)); } catch (e) { /* voll oder gesperrt */ } };
+  const link = () => { const l = String(window.ESSENSTAGEBUCH || '').trim(); return /^https?:\/\//.test(l) ? l : ''; };
+  /* Was sich dieser Browser merkt, je Ablage getrennt. Wer vor dem Verbinden schon allein probiert hat, wird danach neu gefragt, wer er ist. */
+  const VORN = 'essenstagebuch:' + (window.claude ? 'claude:' : link() ? '' : 'geraet:');
+  const lesen = k => { try { return JSON.parse(localStorage.getItem(VORN + k)); } catch (e) { return null; } };
+  const halten = (k, w) => { try { if (w == null) localStorage.removeItem(VORN + k); else localStorage.setItem(VORN + k, JSON.stringify(w)); } catch (e) { /* voll oder gesperrt */ } };
 
   let fest = leer(), schlange = [], stand = fest, nr = 0; // fest = sicher gespeichert, schlange = noch unterwegs, stand = beides zusammen, so wie es gezeigt wird
   let ablage = null, art = 'verbindet', lage = 'verbindet', grund = '', code = '', seit = 0, ohneNetz = false, traege = false;
@@ -60,18 +63,18 @@ const Speicher = (() => {
   function schreibe(l) { schlange.push(...l.map(([s, id, f]) => ({ s, id, f: f && klon(f) }))); halten('schlange', schlange); zeigen(); arbeite(); }
 
   /* ── Fotos ── Jedes gibt es groß und klein (":k"). Was einmal da war, bleibt im Browser und wird nicht noch einmal geholt. */
+  const idbDa = new Promise(ok => {
+    let q; try { q = indexedDB.open('essenstagebuch', 1); } catch (e) { ok(null); return; }
+    q.onupgradeneeded = () => { q.result.createObjectStore('eintraege'); q.result.createObjectStore('bilder'); };
+    q.onsuccess = () => ok(q.result); q.onerror = q.onblocked = () => ok(null); setTimeout(ok, 6000, null);
+  }).then(d => { idb = d; });
   let idb = null; const urls = new Map(), roh = new Map(), sucht = new Set(), fehlt = new Map(), wartet = { klein: [], gross: [] }, holt = { klein: 0, gross: 0 }; let sammeln = 0, bald = 0;
   const tu = (name, modus, f) => new Promise((ok, nein) => { const t = idb.transaction(name, modus), r = f(t.objectStore(name)); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => nein(t.error); });
   const lager = {
-    async gib(k) { if (roh.has(k)) return roh.get(k); if (!idb) return null; try { const b = await tu('bilder', 'readonly', o => o.get(k)); return b ? new Blob([b], { type: 'image/jpeg' }) : null; } catch (e) { return null; } },
+    async gib(k) { if (roh.has(k)) return roh.get(k); await idbDa; if (!idb) return null; try { const b = await tu('bilder', 'readonly', o => o.get(k)); return b ? new Blob([b], { type: 'image/jpeg' }) : null; } catch (e) { return null; } },
     async leg(k, blob) { urls.set(k, URL.createObjectURL(blob)); try { const b = await blob.arrayBuffer(); await tu('bilder', 'readwrite', o => o.put(b, k)); } catch (e) { roh.set(k, blob); } },
     async weg(id) { for (const k of [id, id + ':k']) { if (urls.has(k)) URL.revokeObjectURL(urls.get(k)); urls.delete(k); roh.delete(k); if (idb) await tu('bilder', 'readwrite', o => o.delete(k)).catch(() => {}); } },
   };
-  const oeffneIdb = () => new Promise(ok => {
-    let r; try { r = indexedDB.open('essenstagebuch', 1); } catch (e) { ok(null); return; }
-    r.onupgradeneeded = () => { r.result.createObjectStore('eintraege'); r.result.createObjectStore('bilder'); };
-    r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => ok(null);
-  });
   const zeigeBald = () => { if (!bald) bald = setTimeout(() => { bald = 0; melden(); }, 30); };
   /* Ein Bild auf der Seite ist in Sicht und noch nicht (oder nur klein) da. */
   async function braucht(id, gross) {
@@ -96,16 +99,18 @@ const Speicher = (() => {
       const ab = new AbortController(), wecker = setTimeout(() => ab.abort(), geduld); let t, r;
       /* text/plain, sonst fragt der Browser vorher nach, und darauf antwortet Google nicht. */
       try { t = await (await fetch(link, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ m, a: { ...a, code } }), signal: ab.signal })).text(); } catch (e) { throw fehler('netz', 'Keine Verbindung zu Google.'); } finally { clearTimeout(wecker); }
-      try { r = JSON.parse(t); } catch (e) { throw fehler('fehler', 'Google schickt nicht das Erwartete. Stimmt der Link in config.js, und steht der Zugriff der Web-App auf „Jeder“?'); }
+      try { r = JSON.parse(t); } catch (e) { throw fehler('netz', 'Google schickt nicht das Erwartete.'); }
       if (!r.ok) throw fehler(r.code || 'fehler', r.error || 'Unbekannter Fehler.'); return r;
     }
+    /* Bei falschem Link oder falschem Zugriff schickt Google eine Seite, die der Browser nicht lesen darf. Für ruf() sieht das aus wie kein Netz, hier nicht. */
+    const erklaert = async () => { try { await fetch(link, { mode: 'no-cors' }); return 'Google antwortet, aber nicht wie erwartet. Stimmt der Link in config.js, endet er mit /exec, und steht der Zugriff der Web-App auf „Jeder“?'; } catch (e) { return ''; } };
     function lies(r) {
       if (r.nr < seit && !r.voll) return false; if (r.voll) fest = leer(); // eine überholte Antwort zählt nicht
       for (const [s, id, d] of r.neu) if (fest[s]) { if (d) fest[s][id] = d; else delete fest[s][id]; }
       seit = r.nr; return r.voll || r.neu.length > 0;
     }
     return {
-      start: async () => { lies(await ruf('stand', { seit })); }, hole: async () => lies(await ruf('stand', { seit })), schreib: async l => { lies(await ruf('schreib', { seit, l: l.map(o => [o.s, o.id, o.f || null]) })); },
+      erklaert, start: async () => { lies(await ruf('stand', { seit })); }, hole: async () => lies(await ruf('stand', { seit })), schreib: async l => { lies(await ruf('schreib', { seit, l: l.map(o => [o.s, o.id, o.f || null]) })); },
       bildHoch: async (id, g, k) => { await ruf('bild', { id, g: await alsText(g), k: await alsText(k) }, 120000); }, bildWeg: id => ruf('bildweg', { id }), bilder: async (ids, gross) => (await ruf('bilder', { ids, gross }, 60000)).b, einrichten: neu => ruf('einrichten', { neu }),
     };
   }
@@ -138,7 +143,6 @@ const Speicher = (() => {
   const fluechtigeAblage = () => ({ async start() {}, async schreib() {}, async bildHoch() {}, async bildWeg() {} });
 
   /* ── Verbinden ── */
-  const link = () => { const l = String(window.ESSENSTAGEBUCH || '').trim(); return /^https?:\/\//.test(l) ? l : ''; };
   const schlicht = c => String(c || '').trim().toLowerCase();
   const codeAusAdresse = () => { try { return schlicht(new URL(location.href).searchParams.get('code')); } catch (e) { return ''; } };
   /* Der Gruppen-Code steckt im Link und bleibt in der Adresse stehen. So haben ihn auch Lesezeichen und das Symbol am Startbildschirm dabei. */
@@ -153,7 +157,7 @@ const Speicher = (() => {
     grund = ''; const gemerkt = nr > 0;
     try { await ablage.start(); await mitnehmen().catch(() => {}); lage = 'da'; ohneNetz = false; if (art === 'google') codeHalten(); merken(); zeigen(); arbeite(); } catch (e) {
       if (art === 'geraet') { ablage = fluechtigeAblage(); art = 'fluechtig'; lage = 'da'; zeigen(); return; }
-      if (e.code === 'code' || e.code === 'erststart') lage = e.code; else { lage = gemerkt ? 'da' : 'fehler'; ohneNetz = true; grund = e.code === 'netz' ? '' : e.message; }
+      if (e.code === 'code' || e.code === 'erststart') lage = e.code; else { grund = e.code !== 'netz' ? e.message : !gemerkt && ablage.erklaert ? await ablage.erklaert() : ''; lage = gemerkt ? 'da' : 'fehler'; ohneNetz = true; }
       melden();
     }
   }
@@ -173,7 +177,7 @@ const Speicher = (() => {
     async start(zeichne, klage) {
       melden = zeichne; klagen = klage; const c = window.claude, geplant = c && typeof c.use === 'function' ? 'claude' : link() ? 'google' : 'geraet', m = lesen('stand');
       if (m && m.art === geplant) { fest = { ...leer(), ...m.fest }; seit = m.seit || 0; schlange = lesen('schlange') || []; lage = 'da'; rechne(); }
-      code = codeAusAdresse() || schlicht(lesen('code')); melden(); idb = await oeffneIdb();
+      code = codeAusAdresse() || schlicht(lesen('code')); melden(); await idbDa;
       if (geplant === 'claude') { const [db, assets] = await Promise.all([c.use('db').catch(() => null), c.use('assets').catch(() => null)]); if (db) { ablage = claudeAblage(db, assets); art = 'claude'; } }
       if (geplant === 'google') { ablage = googleAblage(link()); art = 'google'; }
       if (!ablage) { ablage = idb ? geraetAblage() : fluechtigeAblage(); art = idb ? 'geraet' : 'fluechtig'; }

@@ -10,7 +10,7 @@ const ZETTEL = {
       ${a ? `<label>${zeile('📷', 'Fotos', 'Sie finden ihren Abend über die Aufnahmezeit')}${dateiFeld('irgendwo', true)}</label>
       <button data-tu="moment" data-wert="neu">${zeile('⏰', 'Ein Moment', `So lief der Abend: ${fuer}`)}</button>
       <a href="#schreiben-${esc(a.id)}">${zeile('✍️', 'Ein paar Sätze', 'In deiner Handschrift, mit Platz zum Kritzeln')}</a>` : ''}
-      <a href="#anlegen">${zeile('📅', 'Neuer Treff', 'Nur den Abend anlegen, Gerichte kommen später')}</a></div>`;
+      <a href="#anlegen">${zeile('🥂', 'Neuer Treff', 'Nur den Abend anlegen, Gerichte kommen später')}</a></div>`;
   },
   /* ── Einstellungen ── */
   einst() {
@@ -50,7 +50,7 @@ const ZETTEL = {
   wohin() {
     const { fotos, tag } = merk.z, eins = fotos.length === 1, neu = !abende().some(a => a.datum === tag);
     return `${zettelKopf(eins ? 'Wohin mit dem Foto?' : `Wohin mit den ${fotos.length} Fotos?`)}<div class="fotoreihe">${fotos.slice(0, 5).map(f => `<span class="film">${bild(f)}</span>`).join('')}</div>
-      <div class="auswahlliste">${neu ? `<button data-tu="wohin" data-wert="neu"><b aria-hidden="true">📅</b><span><strong>Neuer Treff</strong><small>${datum(tag, 'lang')}</small></span>${ic('vor')}</button>` : ''}
+      <div class="auswahlliste">${neu ? `<button data-tu="wohin" data-wert="neu"><b aria-hidden="true">🥂</b><span><strong>Neuer Treff</strong><small>${datum(tag, 'lang')}</small></span>${ic('vor')}</button>` : ''}
         ${abende().slice(0, 6).map(a => `<button data-tu="wohin" data-wert="${esc(a.id)}"><b aria-hidden="true">${esc((hauptspeise(a) || a.gerichte[0] || {}).emoji || '🍽️')}</b><span><strong>${esc(titelVon(a))}</strong><small>${datum(a.datum, 'jahr')}</small></span>${ic('vor')}</button>`).join('')}</div>`;
   },
 };

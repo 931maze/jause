@@ -87,7 +87,8 @@ section{margin-top:52px}:where(#inhalt)>:first-child{margin-top:0}h1.sr+section{
 .plakate{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 20px;padding-inline:var(--rand)}.ungerade .plakat:first-child{grid-column:1/-1}
 .plakat,.schild,.schild strong,.schild small{display:block}.plakat{position:relative;--ar:7px}.plakat .bild{aspect-ratio:4/5}.ungerade .plakat:first-child .bild{aspect-ratio:16/11}.plakat .schild{padding:15px 4px 0}.schild strong{font:var(--tw) 25px/1.02 var(--titel);letter-spacing:var(--ts)}.schild small{margin-top:5px;font-size:14px;color:var(--leise)}
 .zeile{display:flex;align-items:center;justify-content:space-between;gap:14px}.pfeile{display:flex;gap:6px}.pfeile[hidden]{display:none}.pfeile [aria-disabled=true]{opacity:.35}
-.rutsche{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:var(--rand);margin-top:8px;padding:12px var(--rand) 22px;scrollbar-width:none}.rutsche::-webkit-scrollbar{display:none}.rutsche>*{scroll-snap-align:start}.rutsche:focus-visible{outline-offset:-3px}
+/* position:relative, damit der versteckte Vorlesetext darin mitgeschnitten wird. Sonst macht er die ganze Seite breiter. */
+.rutsche{position:relative;display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:var(--rand);margin-top:8px;padding:12px var(--rand) 22px;scrollbar-width:none}.rutsche::-webkit-scrollbar{display:none}.rutsche>*{scroll-snap-align:start}.rutsche:focus-visible{outline-offset:-3px}
 .gericht{flex:none;width:150px}.gericht .bild{aspect-ratio:1;border:6px solid var(--abz);box-shadow:var(--as)}.gericht .leer{background:#eae5da}.gericht strong{display:block;margin-top:11px;font-size:21px;line-height:1.08}.gericht small{display:block;margin-top:4px;font-size:14px;color:var(--leise)}
 .erinnerung{position:relative;display:block;margin:56px var(--rand) 0}.erinnerung .film{height:clamp(270px,80vw,440px)}.erinnerung .schild{padding-top:20px}.erinnerung strong{font-size:34px}.erinnerung .auszug{margin-top:14px}
 
@@ -189,7 +190,7 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--akz)}input[
 .tipp{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;margin-top:8px}.tipp b{font-size:21px;font-weight:400;letter-spacing:.12em}
 .emojis{display:flex;gap:4px;overflow-x:auto;margin-inline:calc(var(--rand)*-1);padding:4px var(--rand);scrollbar-width:none}.emojis::-webkit-scrollbar{display:none}.emojis button{flex:none;width:50px;height:50px;border-radius:14px;text-align:center;font-size:29px;line-height:1}.emojis [aria-pressed=true]{background:var(--flaeche2);box-shadow:inset 0 0 0 2px var(--tinte)}
 .auswahl{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px}.auswahl button{padding-inline:14px 11px;font-weight:500}.auswahl .ic{width:17px;height:17px;opacity:.7}
-.vorrat{max-height:340px;overflow-y:auto;margin-top:8px;padding:4px 0 10px;border-block:1px solid var(--linie);overscroll-behavior:contain}.vorrat h4{margin:14px 0 4px;color:var(--leise)}.vorrat>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr))}
+.vorrat{max-height:340px;overflow-y:auto;margin-top:8px;padding:4px 0 10px;border-block:1px solid var(--linie);overscroll-behavior:contain}.vorrat h4{margin:14px 0 4px;color:var(--leise)}.vorrat>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(162px,1fr))}
 .vorrat div button{display:flex;align-items:center;gap:9px;min-height:46px;padding:4px 8px;border-radius:12px;font-size:16px;line-height:1.2}.vorrat b{font-size:22px;font-weight:400;line-height:1}.vorrat [aria-pressed=true]{background:var(--flaeche2);font-weight:600}.eigene{display:flex;align-items:center;gap:8px;min-height:50px;font-weight:600}
 
 .schnell{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.brief .sichern{margin-top:14px}.schnell button{padding:0 15px;font-weight:500}
@@ -259,9 +260,10 @@ input:not([type=checkbox],[type=file],[type=range]),textarea:not(.bogen textarea
 
 /* ── Kleine und größere Schirme ── */
 @media(hover:none){.pfeile{display:none}}
-@media(max-width:374px){html{--rand:16px}.marke{--neben:212px}.marke b{font-size:26px}.trio strong{font-size:14px}.menue{padding-inline:0}.rolle>span{font-size:13px}.vorschau{padding-inline:15px}}
+@media(max-width:374px){html{--rand:16px}.marke{--neben:212px}.marke b{font-size:26px}.trio strong{font-size:14px}.menue{padding-inline:0}.rolle>span{font-size:13px}.vorschau{padding-inline:15px}.tasten{gap:8px}.tasten .knopf{gap:6px;padding-inline:8px}}
 @media(max-width:350px){.marke{--neben:176px}}
 @media(max-height:600px){.einband .abzug{display:none}}
+@media(max-height:420px){.einband{gap:4px;padding-block:12px}.drei{margin-top:8px}.drei button{gap:4px;padding-block:8px}}
 @media(min-width:640px){.gerichtfeld{grid-template-columns:290px minmax(0,1fr);gap:26px 44px;max-width:860px}.fotofeld{grid-area:1/1/3/2}.fotofeld .emojis{margin-inline:0;padding-inline:0}.fotofeld .abzug{width:100%}.zwei-felder{grid-template-columns:1fr 1fr}.zahlen{grid-template-columns:repeat(4,1fr)}}
 @media(min-width:700px){html{--rand:28px}.blatt{width:640px;margin:auto;border-radius:20px;padding:26px 32px 36px}
   .mosaik button,.mosaik .breit{flex:1 1 calc(100%/var(--k) - 10px);height:clamp(220px,calc(52vw/var(--k)),380px);padding:7px}.mosaik button:only-child{max-width:640px}

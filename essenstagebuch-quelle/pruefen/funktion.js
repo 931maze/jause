@@ -4,9 +4,10 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
 const { google, betrieb } = require('./google'), { saat } = require('./beispiele');
 const APP = path.resolve(process.env.APP || path.join(__dirname, '../app')), T = path.join(__dirname, 'fotos') + '/', AUS = path.join(os.tmpdir(), 'essenstagebuch') + '/', CODE = 'marille-7k4q9x'; fs.mkdirSync(AUS, { recursive: true });
 const ART = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript', webp: 'image/webp', png: 'image/png', woff2: 'font/woff2' };
-/* welt.link steht in config.js. Leer = noch kein Google verbunden. */
-const welt = { link: '', google: null, zu: () => {} };
+/* welt.link steht in config.js. Leer = noch kein Google verbunden. welt.tot = auch die Seite selbst ist nicht erreichbar. */
+const welt = { link: '', google: null, tot: false, zu: () => {} };
 const server = http.createServer((frage, antwort) => {
+  if (welt.tot) { frage.socket.destroy(); return; }
   const pfad = new URL(frage.url, 'http://x').pathname; if (pfad.endsWith('/config.js')) { antwort.writeHead(200, { 'content-type': ART.js }); antwort.end(`window.ESSENSTAGEBUCH = ${JSON.stringify(welt.link || 'HIER_DEN_LINK_EINFUEGEN')};`); return; }
   fs.readFile(path.join(APP, path.normalize(pfad).replace(/\/$/, '/index.html')), (fehler, inhalt) => { antwort.writeHead(fehler ? 404 : 200, { 'content-type': ART[pfad.split('.').pop()] || (pfad.endsWith('/') ? ART.html : 'application/octet-stream') }); antwort.end(inhalt); });
 });
@@ -24,7 +25,7 @@ async function verbinde(was = 'beispiele') {
 let ok = 0; const schlecht = [];
 const pruef = (name, gut, war = '') => { if (gut) ok++; else schlecht.push(name + ' ' + (typeof war === 'string' ? war : JSON.stringify(war))); };
 /* Ein Handy, die Uhr steht auf Samstag, 26. Dezember 2026, 21:40. ich: wer am Umschlag schon angetippt wurde, '' = noch niemand */
-const istIch = i => { if (i && !localStorage.getItem('essenstagebuch:ich')) localStorage.setItem('essenstagebuch:ich', JSON.stringify(i)); };
+const istIch = i => { for (const v of ['', 'geraet:', 'claude:']) if (i && !localStorage.getItem('essenstagebuch:' + v + 'ich')) localStorage.setItem('essenstagebuch:' + v + 'ich', JSON.stringify(i)); };
 const neu = async (b, { ich = 'a', ...extra } = {}) => {
   const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce', locale: 'de-AT', timezoneId: 'Europe/Vienna', ...extra }), p = await c.newPage();
   p.fehler = []; p.on('console', m => m.type() === 'error' && p.fehler.push(m.text())); p.on('pageerror', e => p.fehler.push(e.stack));

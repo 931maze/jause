@@ -52,12 +52,13 @@ function google() {
   return g;
 }
 
-/* Zwei Server wie bei Google: der erste nimmt an und leitet um, der zweite liefert die Antwort. g.stoer kann Aufrufe scheitern lassen. */
+/* Zwei Server wie bei Google: der erste nimmt an und leitet um, der zweite liefert die Antwort. g.stoer kann Aufrufe scheitern lassen:
+   'weg' = kein Netz, 'antwort-weg' = angekommen, aber die Antwort geht verloren, 'html' = Googles eigene Fehlerseite (die darf der Browser nicht lesen), {…} = diese Antwort */
 function betrieb(g) {
   const antworten = {}, frei = { 'access-control-allow-origin': '*' }; let n = 0;
   const zwei = http.createServer((f, a) => { const k = f.url.slice(1), t = antworten[k]; delete antworten[k]; a.writeHead(t === undefined ? 404 : 200, { ...frei, 'content-type': 'application/json; charset=utf-8' }); a.end(t || ''); });
   const eins = http.createServer((f, a) => {
-    if (f.method !== 'POST') { a.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' }); a.end(vm.runInContext('doGet()', g.welt).t); return; }
+    if (f.method !== 'POST') { if (g.stoer && g.stoer('get') === 'weg') { f.socket.destroy(); return; } a.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' }); a.end(vm.runInContext('doGet()', g.welt).t); return; }
     const teile = []; f.on('data', t => teile.push(t)); f.on('end', async () => {
       const body = Buffer.concat(teile).toString('utf8'), { m, a: arg } = JSON.parse(body); g.aufrufe.push(m); g.zugleich++; g.meisten = Math.max(g.meisten, g.zugleich);
       const stoer = g.stoer && g.stoer(m, arg); if (g.warte) await new Promise(r => setTimeout(r, g.warte)); g.zugleich--;

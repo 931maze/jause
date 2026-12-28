@@ -11,7 +11,7 @@ function kopfHtml(seite, a) {
 /* Eine Zeile unter dem Kopf, nur wenn es etwas zu sagen gibt. */
 function lageHtml() {
   const n = Speicher.offen, warten = n === 1 ? 'Ein Eintrag wartet' : `${n} Einträge warten`;
-  return Speicher.ohneNetz ? Speicher.grund ? esc(Speicher.grund) : n ? `Kein Netz. ${warten} auf diesem Handy und ${n === 1 ? 'geht' : 'gehen'} von selbst hinaus, sobald es wieder da ist.` : 'Kein Netz. Du siehst den letzten Stand.'
+  return Speicher.ohneNetz ? Speicher.grund ? esc(Speicher.grund) : n ? `Gerade keine Verbindung. ${warten} auf diesem Handy und ${n === 1 ? 'geht' : 'gehen'} von selbst hinaus, sobald sie wieder da ist.` : 'Gerade keine Verbindung. Du siehst den letzten Stand.'
     : Speicher.traege && n ? 'Wird gerade hochgeladen. Bitte noch kurz offen lassen.' : '';
 }
 
