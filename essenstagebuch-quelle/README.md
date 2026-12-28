@@ -1,29 +1,48 @@
-# Werkzeug zu Dreierlei
+# Essenstagebuch
 
-Gehört nicht zur App, nur zum Weiterbauen.
+Ein gemeinsames Tagebuch für einen Kochtreff zu dritt: Vorspeise, Hauptspeise, Nachspeise, reihum. Jeder trägt sein Gericht,
+die Zutaten und seine Fotos selbst ein. Mit dem Jausomat im Hauptordner hat das nichts zu tun, es liegt nur im selben Repo.
 
-Die App hat gerade drei Looks zum Ausprobieren: Album, Heft und Retro (im Code `kino`, `hell` und `retro`). Aufbau und
-Funktionen sind überall gleich, nur `dreierlei/stil.css` unterscheidet sie (je ein Abschnitt, dazu die Farben ganz oben).
-Steht der Sieger fest, fliegen die anderen beiden Abschnitte, der Knopf im Kopf und die Auswahl im Zettel „Zum Ausprobieren“
-hinaus.
+- `fertig/` – alles zum Hochladen:
+  - `website/` kommt zu GitHub. In `config.js` gehört der Link zum Google-Teil.
+  - `google-teil.txt` kommt als Code in ein Projekt auf script.google.com.
+  - `jausomat-alte-adresse/` schickt alle, die noch den alten Link vom Jausomat haben, zum neuen weiter.
+- `ANLEITUNG.md` – Schritt für Schritt: online stellen, und wie der Jausomat zu einer schöneren Adresse kommt. Dasselbe als Seite
+  zum Abhaken und Kopieren liegt in `fertig/anleitung/`.
+- `app/` – die Quellen der Seite. Nach jeder Änderung `node machen/bauen.js`, das füllt `fertig/`.
+- `google-teil.js` – die Quelle vom Google-Teil.
+- `machen/` – so entstehen die fertigen Dateien (`bauen.js`), die Anleitungen (`anleitung.js`), App-Symbol und Vorschaubild (`zeichen.js`), die Schriftdateien
+  (`schriften.py`), Karton und Leinen (`papier.py`).
+- `alt/` – verworfene Entwürfe, die App braucht nichts davon.
 
-Persönliches: Auf dem Umschlag sagt jeder einmal, wer er ist, das merkt sich nur das Gerät. Was jemand zu einem Abend
-schreibt oder kritzelt, liegt als eigener Eintrag in der Sammlung `saetze` (`<Abend>-<Person>`), damit sich drei Handys
-nicht in die Quere kommen. Bild und Handschrift stehen bei den Leuten in `app/einstellungen`.
+## Wie es zusammenhängt
 
-- `pruefen/` – automatische Prüfungen im Browser (Node und Playwright). Jede läuft für sich, zum Beispiel `node pruefen/eintragen.js`:
-  - `eintragen.js`: neuer Treff mit Fotos, bearbeiten, löschen, rückgängig
-  - `knoepfe.js`: alle übrigen Knöpfe, Look, Rückblick, Filter, Entwurf
-  - `ablage.js`, `speichern.js`: gemeinsame Ablage mit Fehlern, Verzögerung, zweitem Gerät und alten Einstellungen
-  - `wechsel.js`: Seitenwechsel, Look-Wechsel und Rückblick in Echtzeit
-  - `gerichte.js`: vom Gericht zum Emoji und zu den Zutaten
-  - `persoenlich.js`: Umschlag, Sätze, Kritzeln mit Maus und Finger, zwei Handys zugleich, Bild und Handschrift, alte und fremde Daten
-  - `haerte.js`: sehr lange Wörter und Namen auf fünf Bildschirmbreiten in allen Looks, dazu die Größe aller Knöpfe
-  - `kontrast.js`: Lesbarkeit in allen Looks, auch dort, wo Schrift auf einem Foto liegt
-  - `seiten.js`: Bildschirmfotos, `node pruefen/seiten.js <Ordner> 390 844 kino treffs,abend-nr4,fotos voll`
-- `machen/` – so sind die Schriftdateien (`schriften.py`), Karton und Leinen (`papier.py`) und das App-Symbol (`zeichen.js`) entstanden.
-- `alt/` – die beiden verworfenen Fassungen, die App braucht nichts davon: im Ordner selbst die erste mit dem Tischtuch,
-  unter `streifen/` die zweite mit den drei Bildstreifen.
+Der Browser spricht nur mit dem Google-Teil, einer Web-App in Apps Script. Der hält die Einträge in einer Google-Tabelle und die
+Fotos in einem Ordner, beides im Drive von dem, der ihn eingerichtet hat. Auf GitHub liegt kein einziger Eintrag. Hinein kommt nur,
+wer den Gruppen-Code hat, er steckt im verschickten Link.
 
-Die Beispiel-Abende sind erfunden, auch die Sätze und Kritzeleien. Die Beispielfotos kommen aus dem Bildverzeichnis Open Images und sind dort als CC BY 2.0
-eingetragen. Titel, Namen und Adressen stehen unter `NACHWEIS` in `dreierlei/daten.js`.
+`app/speicher.js` kennt drei Orte: Google (fertige Seite), die Datenbank von claude.ai (Probe dort) und nur dieses Gerät (solange in
+`config.js` noch kein Link steht). Was jemand einträgt, steht sofort da und wartet notfalls am Handy, bis wieder Netz ist.
+Geschrieben werden immer nur die geänderten Felder, darum überschreiben sich drei Handys nicht.
+
+Einträge liegen in kleinen Sammlungen: `leute` (a, b, c), `abende`, `gerichte`, `verlauf`, `fotos`, `saetze`, `wuensche` und
+`app/einstellungen`. Gelöschtes bleibt in der Tabelle in der Spalte „Gelöscht“ lesbar, gelöschte Fotos liegen im Papierkorb vom Drive.
+
+## Prüfen
+
+`node pruefen/alle.js` lässt alles laufen (Node und Playwright, rund 45 Sekunden), einzelne zum Beispiel mit
+`node pruefen/eintragen.js`. Die fertigen Dateien prüft man mit `APP=fertig/website node pruefen/alle.js`. Google ist dabei
+nachgebaut (`google.js` führt den echten Google-Teil aus, mit nachgemachtem Drive und nachgemachter Tabelle).
+
+- `eintragen.js`: eigenes Gericht mit Zutaten und Fotos, ändern, löschen, Fotos finden ihren Abend
+- `treffs.js`: Abende anlegen, ändern, löschen, zurückholen
+- `drei.js`: drei Handys zugleich, vom ersten Start an
+- `netz.js`: kein Netz, Fehler, langsames Netz, falscher Link, Flugmodus
+- `geraet.js`: erst ohne Google, dann verbinden; dazu die Probe auf claude.ai mit nachgebauter Datenbank
+- `knoepfe.js`, `persoenlich.js`, `wechsel.js`: alles andere zum Antippen, Umschlag, Sätze, Kritzeln, Seitenwechsel, Rückblick
+- `haerte.js`, `kontrast.js`: lange Wörter auf fünf Bildschirmbreiten, Größe der Knöpfe, Lesbarkeit
+- `gerichte.js`: vom Gericht zum Emoji und zu den Zutaten
+- `anleitung.js`, `umzug.js`: Knöpfe und Links der Anleitung, Weiterleitung von der alten Jausomat-Adresse
+
+Die Beispiel-Abende dafür sind erfunden. Die Beispielfotos kommen aus dem Bildverzeichnis Open Images und sind dort als
+CC BY 2.0 eingetragen, Titel und Namen stehen unter `NACHWEIS` in `pruefen/beispiele.js`.

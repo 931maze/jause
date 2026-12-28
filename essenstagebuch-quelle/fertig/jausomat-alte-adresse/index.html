@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="de-AT">
+<head>
+<meta charset="utf-8">
+<title>Jause-O-Mat</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Der Jause-O-Mat ist umgezogen.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#F7E500">
+<meta property="og:title" content="Jause-O-Mat">
+<meta property="og:description" content="Name antippen, Jause aussuchen, fertig.">
+<meta property="og:image" content="https://931maze.github.io/jause/vorschau.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="favicon.png">
+<script>
+  /* Die neue Adresse vom Jause-O-Mat. Heißt sie anders, nur den Text zwischen den Anführungszeichen ändern. */
+  var NEU = 'https://jausomat.github.io/';
+
+  /* Alles, was in der Adresse steht, kommt mit, auch der Gruppen-Code. Wer vom Symbol am Startbildschirm kommt, sieht vorher einen Hinweis. */
+  var ziel = NEU + location.search + location.hash, symbol = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  if (!symbol) location.replace(ziel);
+</script>
+<style>
+  body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:14px;padding:32px 24px;box-sizing:border-box;background:#F7E500;color:#1C1E21;font:18px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;text-align:center}
+  img{width:112px;height:112px;border-radius:26px}
+  h1{margin:8px 0 0;font-size:32px;line-height:1.1}
+  p{margin:0;max-width:32ch}
+  a{display:inline-block;margin:10px 0;padding:14px 26px;border-radius:14px;background:#1C1E21;color:#fff;font-weight:700;text-decoration:none}
+  a:focus-visible{outline:3px solid #1C1E21;outline-offset:3px}
+</style>
+</head>
+<body>
+<img src="icon-192.png" alt="">
+<h1>Wir sind umgezogen</h1>
+<p>Der Jause-O-Mat hat eine neue Adresse. Beim ersten Mal tippst du noch einmal deinen Namen an, sonst ist alles wie vorher.</p>
+<a id="weiter" href="https://jausomat.github.io/">Zum Jause-O-Mat</a>
+<p>Lösch danach dieses Symbol und leg die neue Seite auf den Startbildschirm.</p>
+<script>document.getElementById('weiter').href = ziel;</script>
+</body>
+</html>

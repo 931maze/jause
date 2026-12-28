@@ -1,5 +1,5 @@
 // Hilfen für die Prüfungen. Jede startet ihren eigenen kleinen Server für die App und dazu ein nachgebautes Google (google.js), am Ende räumt sie beides weg.
-// Geprüft werden die Quellen in app/. Die fertige Fassung prüft man mit APP=../essenstagebuch node pruefen/….js
+// Geprüft werden die Quellen in app/. Die fertige Fassung prüft man mit APP=../fertig/website node pruefen/….js
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
 const { google, betrieb } = require('./google'), { saat } = require('./beispiele');
 const APP = path.resolve(process.env.APP || path.join(__dirname, '../app')), T = path.join(__dirname, 'fotos') + '/', AUS = path.join(os.tmpdir(), 'essenstagebuch') + '/', CODE = 'marille-7k4q9x'; fs.mkdirSync(AUS, { recursive: true });
