@@ -1,38 +1,44 @@
 <!DOCTYPE html>
-<html lang="de-AT" class="kino">
+<html lang="de-AT">
 <head>
 <meta charset="utf-8">
-<title>Dreierlei – Probe</title>
-<meta name="claude:search" content="Probe eines gemeinsamen Erinnerungsbuchs für drei Freunde, die reihum Vorspeise, Hauptspeise und Nachspeise kochen. Jeder Abend hat eingeklebte Fotos, die drei Gänge mit Zutaten, den Verlauf mit Uhrzeiten, geschätzte Kalorien und einen Rückblick zum Abspielen. Jeder der drei schreibt in seiner Handschrift dazu, was hängen geblieben ist, und kritzelt mit dem Finger. Drei Looks zum Umschalten: Album, Heft, Retro. Kochtreff, Essensrunde, Dinner-Club, Fotoalbum, Tagebuch.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Essenstagebuch</title>
+<meta name="claude:search" content="Gemeinsames Essenstagebuch für drei Freunde, die reihum Vorspeise, Hauptspeise und Nachspeise kochen. Jeder trägt sein Gericht, die Zutaten und seine Fotos selbst ein. Dazu gibt es Sätze in eigener Handschrift, den Abendverlauf mit Uhrzeiten, geschätzte Kalorien und einen Rückblick zum Abspielen. Vorschau zum Ausprobieren. Kochtreff, Essensrunde, Fotoalbum, Tagebuch.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#181615">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Essen">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="icon" href="bilder/zeichen-64.png">
 <link rel="apple-touch-icon" href="bilder/zeichen-180.png">
 <link rel="stylesheet" href="stil.css">
-<script>/* Zuletzt gewählter Look, noch bevor etwas gezeichnet wird */ try { document.documentElement.className = localStorage.getItem('dreierlei:look') || JSON.parse(localStorage.getItem('dreierlei:stand')).app.einstellungen.look || 'kino'; } catch (e) { /* noch nichts gemerkt */ }</script>
 </head>
-<body class="kamera">
+<body>
 <header id="kopf" class="kopf"></header>
+<p id="lage" class="band lage" role="status"></p>
 <main id="inhalt" tabindex="-1"><noscript><p class="band">Diese Seite braucht JavaScript.</p></noscript></main>
 
 <nav id="tabs" class="menue" aria-label="Hauptmenü">
   <a href="#treffs"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8.5a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Treffs</a>
   <a href="#fotos"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><circle cx="9" cy="10" r="1.7"/><path d="M4 17.5l4.8-4.3 3.4 3 3-2.7 5 4.2"/></svg>Fotos</a>
-  <a href="#neu" class="plus" aria-label="Neuen Treff eintragen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
+  <button class="plus" data-tu="plus" aria-label="Eintragen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   <a href="#naechster"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="3.5"/><path d="M4 10.5h16M8.5 3.5v4M15.5 3.5v4"/></svg>Nächster</a>
   <a href="#bilanz"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5c.4-3.9 2.7-5.9 6-5.9s5.6 2 6 5.9M15.5 5.7a3 3 0 0 1 0 5.7M17.6 14.2c2 .7 3.2 2.5 3.4 5.3"/></svg>Wir drei</a>
 </nav>
 
-<dialog id="blatt" class="blatt" aria-label="Zum Ausprobieren"></dialog>
+<dialog id="blatt" class="blatt"></dialog>
 <dialog id="gross" class="gross" aria-label="Foto groß"></dialog>
 <dialog id="film" class="rueckblick" aria-label="Rückblick"></dialog>
 <dialog id="deckel" class="deckel" aria-label="Umschlag: Wer bist du?"></dialog>
 
+<script src="config.js"></script>
 <script src="daten.js"></script>
 <script src="speicher.js"></script>
 <script src="kern.js"></script>
 <script src="seiten.js"></script>
 <script src="eintragen.js"></script>
+<script src="zettel.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
